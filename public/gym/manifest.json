@@ -1,0 +1,15 @@
+{
+  "name": "Gym Trainer · MUSCLEPRO",
+  "short_name": "Gym",
+  "description": "Rutinas, registro de series y progreso con la biblioteca de ejercicios de MUSCLEPRO.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0E11",
+  "theme_color": "#0B0E11",
+  "lang": "es",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gym Trainer</title>
+  <meta name="description" content="Entrena en el gimnasio con las máquinas y videos de la biblioteca MUSCLEPRO: rutinas, registro de series, descanso y progreso." />
+  <meta name="theme-color" content="#0B0E11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="title">Biblioteca</h1>
+    <div id="topActions"></div>
+  </header>
+
+  <main id="view"></main>
+
+  <div id="restBar" class="rest-bar hidden" aria-live="polite">
+    <div class="rest-progress"><div id="restFill"></div></div>
+    <div class="rest-row">
+      <span class="rest-label">Descanso</span>
+      <strong id="restTime">0:00</strong>
+      <button class="btn small ghost" data-act="rest-add">+15s</button>
+      <button class="btn small" data-act="rest-skip">Saltar</button>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <button data-tab="biblioteca" class="active"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-1.5zM4 19.5A2 2 0 0 1 6 18h13"/></svg><span>Biblioteca</span></button>
+    <button data-tab="rutinas"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Rutinas</span></button>
+    <button data-tab="entrenar"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Entrenar</span><i id="liveDot" class="dot hidden"></i></button>
+    <button data-tab="progreso"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 6-6"/></svg><span>Progreso</span></button>
+  </nav>
+
+  <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+    <div class="sheet-backdrop" data-act="close-sheet"></div>
+    <div class="sheet-panel"><div class="sheet-grip"></div><div id="sheetBody"></div></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="ejercicios.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

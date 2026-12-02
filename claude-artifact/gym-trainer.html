@@ -1,0 +1,816 @@
+<title>Gym Trainer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap">
+<style>
+/* Layout: app de una columna, barra de pestañas fija abajo, hojas inferiores para detalle. */
+:root {
+  --bg: #F3F4F1; --surface: #FFFFFF; --surface-2: #E9EBE6; --line: #D9DCD4;
+  --text: #15181A; --muted: #626A6E; --accent: #E8501C; --accent-soft: rgba(232,80,28,.12); --on-accent: #FFFFFF;
+  --ok: #1E9E57; --ok-soft: rgba(30,158,87,.14); --warn: #B7791F; --danger: #D23A4B; --danger-soft: rgba(210,58,75,.1);
+  --rest-bg: #E6F5EC; --shadow: 0 10px 30px rgba(20,24,26,.16); --backdrop: rgba(20,24,26,.45);
+  --font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", Inter, system-ui, sans-serif;
+  --radius: 14px; --tab-h: 62px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1012; --surface: #161B1F; --surface-2: #1F262B; --line: #2B343A;
+  --text: #ECEFF1; --muted: #93A0A8; --accent: #FF6A33; --accent-soft: rgba(255,106,51,.16); --on-accent: #1A0A03;
+  --ok: #3DD083; --ok-soft: rgba(61,208,131,.16); --warn: #F2B94B; --danger: #FF6B7A; --danger-soft: rgba(255,107,122,.12);
+  --rest-bg: #15291E; --shadow: 0 10px 30px rgba(0,0,0,.5); --backdrop: rgba(0,0,0,.6); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0D1012; --surface: #161B1F; --surface-2: #1F262B; --line: #2B343A;
+  --text: #ECEFF1; --muted: #93A0A8; --accent: #FF6A33; --accent-soft: rgba(255,106,51,.16); --on-accent: #1A0A03;
+  --ok: #3DD083; --ok-soft: rgba(61,208,131,.16); --warn: #F2B94B; --danger: #FF6B7A; --danger-soft: rgba(255,107,122,.12);
+  --rest-bg: #15291E; --shadow: 0 10px 30px rgba(0,0,0,.5); --backdrop: rgba(0,0,0,.6); color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: 15px; line-height: 1.45;
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 20px); }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: var(--text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line);
+  padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.topbar-in { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+.topbar h1 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 800; letter-spacing: .01em; text-transform: uppercase; flex: 1; line-height: 1; }
+.sync { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sync.on i { background: var(--ok); }
+main { max-width: 900px; margin: 0 auto; padding-block: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+  background: var(--surface); border-top: 1px solid var(--line); }
+.tabbar button { position: relative; background: none; border: 0; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; }
+.tabbar svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar button.active { color: var(--accent); }
+.live-dot { position: absolute; top: 9px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--surface); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; padding: 11px 16px; min-height: 44px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+.btn.block { width: 100%; }
+.btn.ghost { background: var(--surface-2); color: var(--text); }
+.btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger-soft); }
+.btn.sm { padding: 6px 12px; min-height: 34px; font-size: 13px; border-radius: 10px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.icon-btn { background: var(--surface-2); border: 0; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: 0 0 auto; }
+.icon-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn.on { color: var(--accent); } .icon-btn.on svg { fill: currentColor; }
+.row { display: flex; gap: 8px; align-items: center; } .wrap { flex-wrap: wrap; } .grow { flex: 1; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+
+.search { width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); outline: none; }
+.search:focus { border-color: var(--accent); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-block: 12px 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.chip.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.filters { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-block: 8px 10px; }
+.sel { width: 100%; padding: 9px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; min-width: 0; }
+.count { font-size: 13px; color: var(--muted); margin-block: 4px 10px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-align: left; padding: 0; display: flex; flex-direction: column; }
+.thumb { position: relative; aspect-ratio: 1 / 1; max-width: 100%; overflow: hidden; background: var(--surface-2); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; background: linear-gradient(160deg, var(--accent-soft), var(--surface-2)); }
+.ph b { font-family: var(--font-display); font-size: 26px; line-height: .95; text-transform: uppercase; color: var(--accent); }
+.ph span { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+.lv { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--surface); color: var(--muted); }
+.lv.l1 { color: var(--ok); } .lv.l2 { color: var(--warn); } .lv.l3 { color: var(--danger); }
+.mark { position: absolute; right: 8px; top: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; background: var(--ok); color: var(--surface); }
+.fav { position: absolute; right: 9px; top: 6px; color: var(--accent); font-size: 17px; }
+.card-body { padding: 10px 11px 12px; }
+.card-title { font-weight: 700; font-size: 14px; line-height: 1.25; margin: 0 0 3px; }
+.card-meta { font-size: 12px; color: var(--muted); }
+.tag { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); font-size: 12px; font-weight: 600; margin: 0 6px 6px 0; }
+.tag.main { background: var(--accent-soft); color: var(--accent); }
+
+.list { display: flex; flex-direction: column; gap: 10px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); width: 100%; text-align: left; }
+.mini { width: 50px; height: 50px; border-radius: 10px; overflow: hidden; flex: 0 0 auto; background: var(--surface-2); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; color: var(--accent); font-size: 18px; }
+.mini img { width: 100%; height: 100%; object-fit: cover; }
+.item .t { font-weight: 700; } .item .s { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h2 { font-family: var(--font-display); font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin: 22px 0 10px; }
+.empty { text-align: center; padding: 34px 16px; color: var(--muted); }
+.empty h3 { color: var(--text); margin: 0 0 6px; font-family: var(--font-display); font-size: 24px; text-transform: uppercase; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+
+.routine h3 { margin: 0 0 4px; font-size: 17px; }
+.chain { display: flex; gap: 6px; margin-block: 10px 12px; overflow: hidden; }
+.chain .mini { width: 40px; height: 40px; font-size: 13px; }
+
+.edit-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+.params { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.params label { font-size: 11px; color: var(--muted); font-weight: 600; display: block; margin-bottom: 3px; }
+.num { width: 100%; padding: 9px 6px; border-radius: 10px; background: var(--surface-2); border: 1px solid transparent; text-align: center; font-weight: 700; outline: none; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.num:focus { border-color: var(--accent); }
+.num::-webkit-outer-spin-button, .num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.text-in { width: 100%; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); outline: none; font-size: 17px; font-weight: 700; }
+.text-in:focus, textarea:focus { border-color: var(--accent); }
+textarea { width: 100%; min-height: 84px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid transparent; outline: none; resize: vertical; }
+
+.wo-head { display: flex; align-items: center; gap: 12px; }
+.clock { font-family: var(--font-display); font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; text-align: center; min-width: 0; }
+.stat b { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.wo-ex { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-top: 12px; overflow: hidden; }
+.wo-ex.done { border-color: var(--ok); }
+.wo-ex-head { display: flex; align-items: center; gap: 10px; padding: 10px; width: 100%; background: none; border: 0; text-align: left; }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-variant-numeric: tabular-nums; }
+.wo-ex.done .pill { background: var(--ok-soft); color: var(--ok); }
+.wo-ex-body { padding: 0 10px 12px; }
+.media { border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 1 / 1; max-width: min(100%, 420px); max-height: 50vh; margin: 0 auto 10px; }
+.media video, .media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.media-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 12px; background: var(--accent-soft); color: var(--text); text-decoration: none; margin-bottom: 10px; font-weight: 600; font-size: 14px; }
+.media-link span { color: var(--accent); font-weight: 800; }
+.tips { margin: 0 0 10px; padding-left: 18px; font-size: 14px; }
+.tips li + li { margin-top: 3px; }
+.warn-box { font-size: 13px; padding: 9px 11px; border-radius: 10px; background: var(--danger-soft); color: var(--text); margin-bottom: 10px; }
+.warn-box b { color: var(--danger); }
+.sets { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+.sets th { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; text-align: center; }
+.sets td { text-align: center; padding: 0 3px; }
+.sets td.n { font-weight: 800; color: var(--muted); width: 24px; }
+.sets td.prev { font-size: 12px; color: var(--muted); width: 64px; font-variant-numeric: tabular-nums; }
+.sets tr.ok .num { background: var(--ok-soft); color: var(--ok); }
+.check { width: 40px; height: 38px; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--muted); font-weight: 900; font-size: 17px; }
+.check.on { background: var(--ok); color: var(--surface); }
+.del-set { background: none; border: 0; color: var(--muted); font-size: 18px; width: 26px; }
+
+.rest-bar { position: fixed; z-index: 35; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 10px); max-width: 600px; margin: 0 auto;
+  background: var(--rest-bg); border: 1px solid var(--ok); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.rest-track { height: 4px; background: var(--ok-soft); } .rest-fill { height: 100%; background: var(--ok); transition: width .25s linear; }
+.rest-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.rest-row .lbl { font-size: 13px; color: var(--ok); font-weight: 700; }
+.rest-row strong { font-family: var(--font-display); font-size: 32px; line-height: 1; flex: 1; font-variant-numeric: tabular-nums; }
+
+.sheet { position: fixed; inset: 0; z-index: 50; }
+.sheet-bg { position: absolute; inset: 0; background: var(--backdrop); }
+.sheet-panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90vh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0; border-top: 1px solid var(--line);
+  padding-block: 8px calc(env(safe-area-inset-bottom, 0px) + 20px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 720px; margin: 0 auto; animation: up .22s ease-out; }
+.grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.sheet h2 { margin: 0 0 4px; font-size: 21px; text-wrap: balance; }
+@keyframes up { from { transform: translateY(30px); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .sheet-panel { animation: none; } .rest-fill { transition: none; } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); z-index: 60; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px) + 84px);
+  background: var(--text); color: var(--bg); font-weight: 700; padding: 10px 16px; border-radius: 12px; font-size: 14px; box-shadow: var(--shadow); max-width: 90vw; text-align: center; }
+
+.chart { width: 100%; height: 180px; display: block; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+.week div { text-align: center; font-size: 11px; color: var(--muted); }
+.week i { display: block; height: 28px; border-radius: 8px; background: var(--surface-2); margin-bottom: 4px; }
+.week i.on { background: var(--accent); }
+.rec { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rec td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rec td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.answer { white-space: pre-wrap; font-size: 14px; line-height: 1.55; }
+.credit { font-size: 12px; color: var(--muted); text-align: center; margin: 24px 0 8px; }
+.credit a { color: var(--muted); }
+.coach-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.coach-hero h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 26px; margin: 0 0 4px; line-height: 1; }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); } }
+</style>
+
+<header class="topbar"><div class="topbar-in"><h1 id="title">Biblioteca</h1><span id="sync" class="sync" title="Dónde se guardan tus datos"><i></i><span>Local</span></span><div id="topActions" class="row"></div></div></header>
+<main id="view"><p class="muted">Cargando…</p></main>
+
+<div id="restBar" class="rest-bar" hidden aria-live="polite">
+  <div class="rest-track"><div id="restFill" class="rest-fill"></div></div>
+  <div class="rest-row"><span class="lbl">Descanso</span><strong id="restTime">0:00</strong>
+    <button class="btn sm ghost" data-act="rest-add">+15s</button><button class="btn sm" data-act="rest-skip">Saltar</button></div>
+</div>
+
+<nav class="tabbar">
+  <button data-tab="biblioteca"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-1.5zM4 19.5A2 2 0 0 1 6 18h13"/></svg><span>Biblioteca</span></button>
+  <button data-tab="rutinas"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Rutinas</span></button>
+  <button data-tab="entrenar"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg><span>Entrenar</span><i id="liveDot" class="live-dot" hidden></i></button>
+  <button data-tab="progreso"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 6-6"/></svg><span>Progreso</span></button>
+  <button data-tab="coach"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg><span>Coach</span></button>
+</nav>
+
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true"><div class="sheet-bg" data-act="close-sheet"></div><div class="sheet-panel"><div class="grip"></div><div id="sheetBody"></div></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+const EJERCICIOS = [
+{"id":"press-de-banca-con-barra","nombre":"Press de banca con barra","musculo":"chest","secundarios":["triceps","deltoids"],"equipo":"Barra","nivel":"Básico","tecnica":["Omóplatos juntos y pegados al banco todo el movimiento.","Baja controlado hasta la línea del pecho, sin rebotar.","Pies firmes en el suelo: empujas desde el piso, no solo con los brazos."],"error":"Despegar los glúteos del banco para levantar más peso."},
+{"id":"press-con-barra","nombre":"Press con barra","musculo":"chest","secundarios":["triceps","deltoids"],"equipo":"Barra","nivel":"Intermedio","tecnica":["Omóplatos juntos y pegados al banco todo el movimiento.","Baja controlado hasta la línea del pecho, sin rebotar.","Pies firmes en el suelo: empujas desde el piso."],"error":"Despegar los glúteos del banco para levantar más peso."},
+{"id":"press-de-banca-con-mancuernas","nombre":"Press de banca con mancuernas","musculo":"chest","secundarios":["triceps","deltoids"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Rango más profundo que con barra: aprovéchalo, baja hasta sentir el estiramiento.","Las mancuernas se juntan arriba sin chocar.","Muñecas firmes, alineadas con el antebrazo."],"error":"Bajar demasiado rápido y perder el control en el punto más profundo."},
+{"id":"press-inclinado-con-mancuernas","nombre":"Press inclinado con mancuernas","musculo":"chest","secundarios":["deltoids","triceps"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Banco a 30-45°. Apoya la espalda completa.","Codos ligeramente adelante de la línea del hombro.","Sube en arco, juntando arriba sin bloquear el codo."],"error":"Arquear la espalda para llegar más arriba."},
+{"id":"press-de-pecho-en-maquina","nombre":"Press de pecho en máquina","musculo":"chest","secundarios":["triceps","deltoids"],"equipo":"Máquina","nivel":"Básico","tecnica":["Ajusta el asiento para que las manijas queden a la altura del pecho medio.","Espalda pegada al respaldo, omóplatos abajo.","Empuja sin bloquear el codo y vuelve controlado."],"error":"Dejar que el peso te tire hacia adelante en la vuelta."},
+{"id":"press-inclinado-en-maquina","nombre":"Press inclinado en máquina","musculo":"chest","secundarios":["deltoids","triceps"],"equipo":"Máquina","nivel":"Básico","tecnica":["El respaldo inclinado carga el pecho superior.","Baja hasta que las manos queden a la altura del pecho alto.","Ideal para aprender el patrón antes de pasar a mancuernas."],"error":"Subir con impulso y soltar la tensión arriba."},
+{"id":"aperturas-en-maquina-pec-deck","nombre":"Aperturas en máquina (Pec Deck)","musculo":"chest","secundarios":["deltoids"],"equipo":"Máquina","nivel":"Básico","tecnica":["Codo semiflexionado y FIJO: el movimiento nace en el hombro.","Junta las manos al centro y aprieta 1 segundo.","Abre hasta sentir el estiramiento, sin forzar el hombro."],"error":"Estirar y doblar el codo: eso ya es un press, no una apertura."},
+{"id":"flexiones-de-brazos","nombre":"Flexiones de brazos","musculo":"chest","secundarios":["triceps","abs"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Cuerpo en línea recta: cabeza, cadera y talones alineados.","Manos un poco más anchas que los hombros.","Baja hasta que el pecho casi toque el suelo."],"error":"Que la cadera caiga o se levante: pierdes el trabajo del core."},
+{"id":"press-de-banca-en-multipower","nombre":"Press de banca en multipower","musculo":"chest","secundarios":["triceps","deltoids"],"equipo":"Multipower","nivel":"Básico","tecnica":["Ajusta el banco para que la barra caiga a la altura del pecho medio.","Codos a ~45° del torso, no abiertos en cruz.","Al ser guiada, aprovecha para controlar más la bajada (3 segundos)."],"error":"Poner el banco muy adelante y terminar trabajando solo hombro."},
+{"id":"press-inclinado-en-smith","nombre":"Press inclinado en smith","musculo":"chest","secundarios":["deltoids","triceps"],"equipo":"Multipower","nivel":"Básico","tecnica":["Banco a 30-45°, alineado con la trayectoria de la barra.","Baja hasta rozar la parte alta del pecho.","Ideal para aprender el patrón antes de pasar a barra libre."],"error":"Bloquear los codos de golpe arriba y perder la tensión."},
+{"id":"press-inclinado-con-barra","nombre":"Press inclinado con barra","musculo":"chest","secundarios":["triceps"],"equipo":"Barra","nivel":"Intermedio","tecnica":["Manos al ancho de los hombros o un poco menos.","Codos pegados al cuerpo: carga más tríceps y pecho interno.","Baja controlado al pecho alto."],"error":"Cerrar tanto el agarre que se cargue la muñeca."},
+{"id":"cruce-de-poleas","nombre":"Cruce de poleas","musculo":"chest","secundarios":["deltoids"],"equipo":"Polea","nivel":"Intermedio","tecnica":["Codo semiflexionado y FIJO: el movimiento nace en el hombro.","Un pie adelante y pecho arriba para estabilizar.","Junta las manos al centro y aprieta 1 segundo."],"error":"Convertirlo en un press: si el codo se estira y se dobla, ya no es apertura."},
+{"id":"apertura-con-mancuernas","nombre":"Apertura con mancuernas","musculo":"chest","secundarios":["deltoids"],"equipo":"Mancuernas","nivel":"Intermedio","tecnica":["Codo semiflexionado y FIJO: el movimiento nace en el hombro.","Abre hasta sentir el estiramiento del pecho, sin forzar.","Junta arriba en arco y aprieta 1 segundo."],"error":"Doblar y estirar el codo: eso ya es un press, no una apertura."},
+{"id":"press-declinado-con-mancuernas","nombre":"Press declinado con mancuernas","musculo":"chest","secundarios":["triceps"],"equipo":"Mancuernas","nivel":"Intermedio","tecnica":["Banco en declive: carga la parte baja del pecho.","Baja las mancuernas a la línea del pecho bajo.","Sube juntando sin chocar ni bloquear el codo."],"error":"Incorporarte de golpe al terminar: sal del banco con cuidado."},
+{"id":"apertura-pecho-con-mancuerna","nombre":"Apertura pecho con mancuerna","musculo":"chest","secundarios":["deltoids"],"equipo":"Mancuernas","nivel":"Intermedio","tecnica":["Codo semiflexionado y fijo todo el recorrido.","Abre hasta sentir el estiramiento del pecho.","Junta arriba en arco y aprieta."],"error":"Convertirlo en un press doblando y estirando el codo."},
+{"id":"dominadas","nombre":"Dominadas","musculo":"upper-back","secundarios":["biceps","forearm"],"equipo":"Peso corporal","nivel":"Avanzado","tecnica":["Agarre un poco más ancho que los hombros.","Piensa en llevar los codos al bolsillo, no en subir la pera.","Baja hasta estirar del todo: el rango completo es el que hace crecer."],"error":"Balancearse. Si necesitas impulso, usa banda o máquina asistida."},
+{"id":"jalon-al-pecho-en-polea","nombre":"Jalón al pecho en polea","musculo":"upper-back","secundarios":["biceps"],"equipo":"Polea","nivel":"Básico","tecnica":["Pecho arriba y ligera inclinación atrás.","Baja la barra al pecho alto, no detrás de la nuca.","Primero baja el omóplato, después tira con el brazo."],"error":"Tirar con impulso del tronco: el dorsal deja de trabajar."},
+{"id":"remo-sentado-en-polea","nombre":"Remo sentado en polea","musculo":"upper-back","secundarios":["biceps","trapezius"],"equipo":"Polea","nivel":"Básico","tecnica":["Pecho afuera, espalda recta, rodilla algo flexionada.","Junta los omóplatos primero, después tira con los brazos.","Vuelve dejando que el omóplato se estire, sin soltar la espalda."],"error":"Balancear el tronco atrás y adelante para mover más peso."},
+{"id":"remo-sentado-en-maquina","nombre":"Remo sentado en máquina","musculo":"upper-back","secundarios":["biceps"],"equipo":"Máquina","nivel":"Básico","tecnica":["Pecho apoyado y firme: no acompañes el peso con el torso.","Tira hasta que las manos lleguen al abdomen.","Pausa 1 segundo en la contracción máxima."],"error":"Despegar el pecho del apoyo para ganar rango."},
+{"id":"remo-con-mancuerna-a-una-mano","nombre":"Remo con mancuerna a una mano","musculo":"upper-back","secundarios":["biceps","trapezius"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Apoya rodilla y mano en el banco, espalda plana como una mesa.","Sube la mancuerna al costado de la cadera, codo pegado.","No rotes el torso para ayudarte."],"error":"Convertirlo en un movimiento de bíceps tirando solo con el brazo."},
+{"id":"remo-t-en-maquina","nombre":"Remo T en maquina","musculo":"upper-back","secundarios":["biceps","trapezius"],"equipo":"Máquina","nivel":"Básico","tecnica":["Pecho apoyado y firme, espalda recta como una mesa.","Tira con los codos pegados al cuerpo hasta el abdomen.","Aprieta los omóplatos arriba y baja controlado."],"error":"Despegar el pecho del apoyo y tirar con la espalda baja."},
+{"id":"remo-con-barra","nombre":"Remo con barra","musculo":"upper-back","secundarios":["biceps","trapezius","lower-back"],"equipo":"Barra","nivel":"Intermedio","tecnica":["Torso a ~45°, espalda recta, cadera como bisagra.","Lleva la barra al ombligo con los codos pegados.","Aprieta los omóplatos arriba y baja controlado."],"error":"Redondear la espalda baja: la vía rápida a una lesión lumbar."},
+{"id":"jalon-al-pecho-agarre-prono","nombre":"Jalón al pecho agarre prono","musculo":"upper-back","secundarios":["biceps"],"equipo":"Polea","nivel":"Básico","tecnica":["Agarre paralelo (palmas enfrentadas): más cómodo para el hombro.","Lleva el mango al pecho alto, codos hacia abajo.","Pecho afuera, sin balancear el tronco."],"error":"Tirar con impulso: el dorsal deja de trabajar."},
+{"id":"jalon-agarre-cerrado-en-polea","nombre":"Jalón agarre cerrado en polea","musculo":"upper-back","secundarios":["biceps"],"equipo":"Polea","nivel":"Intermedio","tecnica":["Un brazo a la vez: mayor rango y menos compensación.","Deja que el omóplato suba en el estiramiento y bájalo al tirar.","No rotes el torso para ayudarte."],"error":"Girar el cuerpo hacia el lado que tira."},
+{"id":"pull-over","nombre":"Pull over","musculo":"upper-back","secundarios":["triceps","abs"],"equipo":"Polea","nivel":"Intermedio","tecnica":["Brazos casi rectos: el codo no se dobla, es un arco.","Inclínate ligeramente y baja la barra hasta los muslos.","Es el mejor ejercicio para sentir el dorsal de forma aislada."],"error":"Doblar el codo y transformarlo en una extensión de tríceps."},
+{"id":"press-militar-con-mancuernas","nombre":"Press militar con mancuernas","musculo":"deltoids","secundarios":["triceps","trapezius"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Abdomen apretado para no arquear la lumbar.","Baja hasta que el codo quede a 90°.","Sube sin chocar las mancuernas ni bloquear el codo."],"error":"Arquear la espalda baja para empujar más peso."},
+{"id":"press-militar-en-maquina","nombre":"Press militar en máquina","musculo":"deltoids","secundarios":["triceps"],"equipo":"Máquina","nivel":"Básico","tecnica":["Ajusta el asiento: las manijas parten a la altura del hombro.","Espalda pegada al respaldo.","Empuja arriba controlado, sin rebote."],"error":"Bajar demasiado y forzar la articulación del hombro."},
+{"id":"press-militar-con-barra","nombre":"Press militar con barra","musculo":"deltoids","secundarios":["triceps","trapezius"],"equipo":"Barra","nivel":"Intermedio","tecnica":["La barra baja al mentón, por delante de la cara.","Core apretado, costillas abajo.","Cabeza atrás al subir para que la barra pase limpia."],"error":"Bajar la barra por detrás de la nuca: alto riesgo de hombro."},
+{"id":"elevaciones-laterales","nombre":"Elevaciones laterales","musculo":"deltoids","equipo":"Mancuernas","nivel":"Básico","tecnica":["Sube hasta la altura del hombro, no más.","Codo ligeramente flexionado y fijo.","Guía el movimiento con el codo, no con la mano."],"error":"Usar impulso del cuerpo. Si te balanceas, baja el peso."},
+{"id":"elevacion-frontal-con-disco","nombre":"Elevación frontal con disco","musculo":"deltoids","equipo":"Disco","nivel":"Básico","tecnica":["Sube el disco hasta la altura de los ojos.","Brazos casi rectos, sin bloquear.","Baja lento, sin dejar caer el peso."],"error":"Balancear la cadera para lanzar el disco hacia arriba."},
+{"id":"elevacion-frontal-con-mancuernas","nombre":"Elevación frontal con mancuernas","musculo":"deltoids","equipo":"Mancuernas","nivel":"Básico","tecnica":["Sube hasta la altura del hombro y detente.","Puedes alternar brazos para controlar mejor.","Core apretado: no arquees la espalda."],"error":"Subir más arriba del hombro: ahí ya trabaja el trapecio."},
+{"id":"pajaros-con-mancuernas","nombre":"Pájaros con mancuernas","musculo":"deltoids","secundarios":["upper-back","trapezius"],"equipo":"Mancuernas","nivel":"Intermedio","tecnica":["Torso casi paralelo al suelo, espalda recta.","Abre los brazos como alas, guiando con el codo.","Aprieta los omóplatos arriba 1 segundo."],"error":"Usar mucho peso y terminar remando en vez de abriendo."},
+{"id":"aperturas-invertidas-en-maquina","nombre":"Aperturas invertidas en máquina","musculo":"deltoids","secundarios":["upper-back","trapezius"],"equipo":"Máquina","nivel":"Básico","tecnica":["Pecho apoyado, brazos casi rectos.","Abre hacia atrás guiando con el codo, no con la mano.","Trabaja el deltoides posterior: el que casi nadie entrena."],"error":"Encoger los hombros durante el movimiento."},
+{"id":"face-pull-en-polea","nombre":"Face pull en polea","musculo":"deltoids","secundarios":["trapezius","upper-back"],"equipo":"Polea","nivel":"Básico","tecnica":["Polea a la altura de la cara. Tira la cuerda hacia la frente.","Codos altos y afuera; termina con las manos junto a las orejas.","El mejor seguro contra la lesión de hombro. Hazlo aunque no \"se note\"."],"error":"Usar mucho peso y terminar remando con la espalda."},
+{"id":"remo-al-cuello","nombre":"Remo al cuello","musculo":"deltoids","secundarios":["trapezius","biceps"],"equipo":"Polea","nivel":"Intermedio","tecnica":["Agarre al ancho de los hombros (no cerrado).","Sube guiando con los codos, no con las manos.","Detente cuando el codo llegue a la altura del hombro."],"error":"Subir por encima del hombro con agarre cerrado: pinza el hombro."},
+{"id":"elevacion-lateral-en-polea-a-una-mano","nombre":"Elevación lateral en polea a una mano","musculo":"deltoids","equipo":"Polea","nivel":"Intermedio","tecnica":["La polea cruza por detrás del cuerpo: el deltoides medio no descansa.","Sube guiando con el codo.","Baja lento, sin dejar que el peso te tire."],"error":"Inclinar el torso al lado contrario para ayudarte."},
+{"id":"jalon-hombro-frontal-polea","nombre":"Jalon hombro frontal polea","musculo":"deltoids","equipo":"Polea","nivel":"Básico","tecnica":["Brazo casi recto, sube al frente hasta la altura del hombro.","Codo semiflexionado y fijo.","Movimiento lento: sin balanceo del cuerpo."],"error":"Usar impulso de cadera para levantar el peso."},
+{"id":"curl-de-biceps-con-mancuernas","nombre":"Curl de bíceps con mancuernas","musculo":"biceps","secundarios":["forearm"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Codos pegados al costado y quietos, como clavados.","Gira la muñeca al subir (supinación) para apretar más.","Baja hasta estirar casi del todo."],"error":"Mecer el cuerpo hacia atrás para levantar más peso."},
+{"id":"curl-martillo-con-mancuerna","nombre":"Curl martillo con mancuerna","musculo":"biceps","secundarios":["forearm"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Agarre neutro (pulgar arriba) todo el recorrido.","Trabaja braquial y antebrazo: da grosor al brazo.","Codos fijos, sin balanceo."],"error":"Girar la muñeca: si la giras, ya no es martillo."},
+{"id":"curl-inclinado-con-mancuernas","nombre":"Curl inclinado con mancuernas","musculo":"biceps","equipo":"Mancuernas","nivel":"Intermedio","tecnica":["Banco a 45-60°: el brazo queda atrás y estira el bíceps.","Deja el brazo colgar completamente abajo.","No adelantes el codo al subir."],"error":"Levantar el hombro para ayudarte en la última repetición."},
+{"id":"curl-barra-z-en-banco-scott","nombre":"Curl barra z en banco Scott","musculo":"biceps","secundarios":["forearm"],"equipo":"Banco Scott","nivel":"Básico","tecnica":["Axila bien apoyada en el respaldo: ahí está el aislamiento.","Baja hasta casi estirar, sin soltar la tensión.","Sube sin despegar el brazo del apoyo."],"error":"Estirar el codo de golpe abajo: ahí es donde más se lesiona el bíceps."},
+{"id":"curl-de-biceps-con-barra-z","nombre":"Curl de bíceps con barra Z","musculo":"biceps","secundarios":["forearm"],"equipo":"Barra","nivel":"Básico","tecnica":["La barra Z cuida la muñeca: agarra en los quiebres.","Codos pegados al cuerpo, sin moverlos hacia adelante.","Sube hasta contraer y baja en 3 segundos."],"error":"Usar la espalda como resorte para subir el peso."},
+{"id":"curl-de-biceps-en-polea","nombre":"Curl de bíceps en polea","musculo":"biceps","secundarios":["forearm"],"equipo":"Polea","nivel":"Básico","tecnica":["La polea da tensión constante: aprovéchala bajando lento.","Codos fijos al costado.","No subas el hombro para ayudarte."],"error":"Retroceder el cuerpo para vencer el peso."},
+{"id":"curl-alternado-con-mancuernas","nombre":"Curl alternado con mancuernas","musculo":"biceps","secundarios":["forearm"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Un brazo a la vez: puedes concentrarte mejor en la contracción.","Codos pegados al costado.","El brazo que baja lo hace lento mientras el otro sube."],"error":"Balancear el cuerpo al ritmo de los brazos."},
+{"id":"fondos-en-banco","nombre":"Fondos en banco","musculo":"triceps","secundarios":["chest","deltoids"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Manos al ancho de la cadera, dedos hacia adelante.","Baja hasta 90° de codo, no más.","Hombros abajo, lejos de las orejas."],"error":"Bajar demasiado y forzar la cápsula del hombro."},
+{"id":"press-frances-con-barra-z","nombre":"Press francés con barra Z","musculo":"triceps","equipo":"Barra","nivel":"Intermedio","tecnica":["Codos apuntando al techo y QUIETOS todo el movimiento.","Baja la barra a la frente controlado.","Extiende sin bloquear de golpe."],"error":"Abrir los codos: pierdes el tríceps y castigas el codo."},
+{"id":"extension-de-triceps-sobre-la-cabeza","nombre":"Extensión de tríceps sobre la cabeza","musculo":"triceps","equipo":"Mancuernas","nivel":"Básico","tecnica":["Codos apuntando al frente, pegados a la cabeza.","Baja hasta sentir el estiramiento de la cabeza larga.","Sube sin mover el codo de posición."],"error":"Abrir los codos hacia los lados al subir."},
+{"id":"patada-de-triceps","nombre":"Patada de tríceps","musculo":"triceps","equipo":"Mancuernas","nivel":"Básico","tecnica":["Torso paralelo al suelo, brazo pegado al costado.","Solo se mueve el antebrazo: el codo queda fijo.","Extiende y aprieta 1 segundo arriba."],"error":"Mover todo el brazo. Si el hombro se mueve, no trabaja el tríceps."},
+{"id":"jalon-de-triceps-en-polea","nombre":"Jalón de tríceps en polea","musculo":"triceps","equipo":"Polea","nivel":"Básico","tecnica":["Codos pegados al costado y QUIETOS.","Extiende hasta abajo y aprieta 1 segundo.","Sube solo hasta 90°, sin soltar la tensión."],"error":"Inclinarse hacia adelante y empujar con el peso del cuerpo."},
+{"id":"fondo-en-paralela","nombre":"Fondo en paralela","musculo":"triceps","secundarios":["chest","deltoids"],"equipo":"Máquina","nivel":"Básico","tecnica":["Torso vertical carga tríceps; inclinado carga pecho.","Baja hasta 90° de codo, no más.","Hombros abajo, lejos de las orejas."],"error":"Bajar demasiado y forzar la cápsula del hombro."},
+{"id":"curl-de-muneca","nombre":"Curl de muñeca","musculo":"forearm","equipo":"Barra","nivel":"Básico","tecnica":["Antebrazos apoyados en los muslos, muñecas fuera de la rodilla.","Deja que la barra ruede hasta los dedos y vuelve a cerrarla.","Recorrido corto pero completo, sin prisa."],"error":"Mover el codo. Solo debe moverse la muñeca."},
+{"id":"curl-invertido-con-barra-z","nombre":"Curl invertido con barra Z","musculo":"forearm","secundarios":["biceps"],"equipo":"Barra","nivel":"Básico","tecnica":["Agarre prono (palmas hacia abajo).","Codos pegados, sin balanceo.","Vas a poder menos peso que en curl normal: es normal."],"error":"Compensar con el hombro cuando el antebrazo se cansa."},
+{"id":"curl-de-muneca-invertido","nombre":"Curl de muñeca invertido","musculo":"forearm","equipo":"Barra","nivel":"Básico","tecnica":["Palmas hacia abajo, antebrazos apoyados en los muslos.","Sube solo la muñeca, recorrido corto.","Trabaja los extensores: previene la epicondilitis."],"error":"Usar demasiado peso: el rango se pierde y el codo sufre."},
+{"id":"caminata-con-mancuernas","nombre":"Caminata con mancuernas","musculo":"forearm","secundarios":["trapezius","abs"],"equipo":"Mancuernas","nivel":"Intermedio","tecnica":["Hombros atrás y abajo, pecho arriba, core apretado.","Pasos cortos y firmes: no dejes que el peso te tire hacia adelante.","El agarre es lo primero que falla — eso es justamente lo que entrena."],"error":"Encorvarse hacia adelante y cargar la espalda baja."},
+{"id":"encogimiento-de-hombros-con-mancuernas","nombre":"Encogimiento de hombros con mancuernas","musculo":"trapezius","secundarios":["forearm"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Sube los hombros a las orejas, recto hacia arriba.","Aprieta 1 segundo arriba.","Baja lento y completo."],"error":"Rotar los hombros en círculos: no aporta y castiga la articulación."},
+{"id":"encogimiento-de-hombros-con-barra","nombre":"Encogimiento de hombros con barra","musculo":"trapezius","secundarios":["forearm"],"equipo":"Barra","nivel":"Básico","tecnica":["Barra por delante, brazos rectos como ganchos.","Encoge solo los hombros: los brazos no tiran.","Mentón metido, cuello neutro."],"error":"Doblar los codos y convertirlo en un remo."},
+{"id":"encogimiento-de-hombros-alternado","nombre":"Encogimiento de hombros alternado","musculo":"trapezius","equipo":"Mancuernas","nivel":"Básico","tecnica":["Un hombro a la vez, recto hacia arriba.","Aprieta 1 segundo arriba.","Cuello neutro, sin rotar los hombros."],"error":"Doblar los codos y tirar con el brazo."},
+{"id":"cuello-flexion-frontal-con-disco","nombre":"Cuello flexion frontal con disco","musculo":"neck","equipo":"Máquina","nivel":"Intermedio","tecnica":["Disco sobre la frente, sujeto con una toalla doblada.","Flexiona el cuello en rango corto y controlado.","Poco peso y movimiento lento: el cuello no perdona."],"error":"Usar impulso o un rango excesivo. Menos es más."},
+{"id":"cuello-flexion-posterior-disco","nombre":"Cuello flexion posterior disco","musculo":"neck","equipo":"Máquina","nivel":"Básico","tecnica":["Boca abajo, disco en la nuca sujeto con una toalla.","Extiende el cuello en rango corto, sin forzar.","Movimiento lento, sin rebotes."],"error":"Cargar demasiado peso: el cuello se lesiona con facilidad."},
+{"id":"peso-muerto-sumo-con-barra","nombre":"Peso muerto sumo con barra","musculo":"quadriceps","secundarios":["gluteal","adductors","lower-back"],"equipo":"Barra","nivel":"Intermedio","tecnica":["Pies bien abiertos, punteras hacia afuera. Barra pegada a la canilla.","Baja la cadera y mantén el pecho arriba: la espalda NO se redondea.","Empuja el suelo con los pies y aprieta el glúteo arriba."],"error":"Redondear la lumbar por no bajar la cadera lo suficiente."},
+{"id":"sentadilla-con-barra-en-smith","nombre":"Sentadilla con barra en smith","musculo":"quadriceps","secundarios":["gluteal","hamstring","lower-back"],"equipo":"Barra","nivel":"Intermedio","tecnica":["Pies al ancho de hombros, punteras levemente afuera.","Baja llevando la cadera atrás y abajo, rodilla en línea con el pie.","Pecho arriba y mirada al frente todo el recorrido."],"error":"Que la rodilla se meta hacia adentro al subir."},
+{"id":"sentadilla-frontal","nombre":"Sentadilla frontal","musculo":"quadriceps","secundarios":["gluteal","abs"],"equipo":"Barra","nivel":"Avanzado","tecnica":["Barra apoyada en los deltoides frontales, codos ALTOS.","Torso más vertical que en la sentadilla trasera: carga más cuádriceps.","Si bajan los codos, se te cae la barra. Codos arriba siempre."],"error":"Dejar caer los codos y redondear la espalda alta."},
+{"id":"sentadilla-bulgara-con-mancuernas","nombre":"Sentadilla búlgara con mancuernas","musculo":"quadriceps","secundarios":["gluteal","hamstring"],"equipo":"Mancuernas","nivel":"Intermedio","tecnica":["Pie trasero sobre el banco; el peso vive en la pierna de adelante.","Torso vertical = más cuádriceps. Inclinado = más glúteo.","Baja hasta que el muslo quede paralelo al suelo."],"error":"Poner el pie de adelante muy cerca del banco y machacar la rodilla."},
+{"id":"prensa-de-piernas","nombre":"Prensa de piernas","musculo":"quadriceps","secundarios":["gluteal","hamstring"],"equipo":"Máquina","nivel":"Básico","tecnica":["Espalda y cadera pegadas al asiento SIEMPRE.","Baja hasta 90° controlado; empuja con el talón.","No bloquees la rodilla arriba."],"error":"Bajar tanto que la cadera se despega y la lumbar se redondea."},
+{"id":"sentadilla-hack","nombre":"Sentadilla Hack","musculo":"quadriceps","secundarios":["gluteal"],"equipo":"Máquina","nivel":"Básico","tecnica":["Espalda completamente pegada al respaldo.","Pies al centro de la plataforma; si los subes, trabajas más glúteo.","Baja hasta 90° o algo más, sin despegar la lumbar."],"error":"Despegar los talones de la plataforma."},
+{"id":"extension-de-cuadriceps","nombre":"Extensión de cuádriceps","musculo":"quadriceps","equipo":"Máquina","nivel":"Básico","tecnica":["Alinea el eje de la máquina con tu rodilla.","Sube hasta estirar y aprieta 1 segundo arriba.","Baja lento (3 segundos): ahí está el estímulo real."],"error":"Usar impulso y soltar el peso de golpe en la bajada."},
+{"id":"zancada-trasera-con-mancuerna","nombre":"Zancada trasera con mancuerna","musculo":"quadriceps","secundarios":["gluteal","hamstring"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["El paso va hacia ATRÁS: es más amable con la rodilla que la zancada adelante.","Baja recto; la rodilla trasera casi toca el suelo.","Empuja con el talón de la pierna de adelante para volver."],"error":"Dar un paso muy corto y castigar la rodilla de adelante."},
+{"id":"sentadilla-profunda-con-barra","nombre":"Sentadilla profunda con barra","musculo":"quadriceps","secundarios":["gluteal","adductors"],"equipo":"Barra","nivel":"Avanzado","tecnica":["Baja bajo el paralelo manteniendo la espalda neutra.","Requiere movilidad de tobillo y cadera: no la fuerces.","Sube empujando el suelo, sin que suba primero la cadera."],"error":"Redondear la lumbar abajo (\"butt wink\") por falta de movilidad."},
+{"id":"zancada-con-mancuernas","nombre":"Zancada con mancuernas","musculo":"quadriceps","secundarios":["gluteal"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Da el paso hacia ATRÁS: es más amable con la rodilla que la zancada adelante.","Baja recto, no te vayas hacia adelante.","Empuja con el talón de la pierna de adelante para volver."],"error":"Dar un paso muy corto y machacar la rodilla."},
+{"id":"curl-femoral-tumbado-maquina","nombre":"Curl femoral tumbado maquina","musculo":"hamstring","secundarios":["calves"],"equipo":"Máquina","nivel":"Básico","tecnica":["Cadera pegada al banco todo el movimiento.","Lleva el talón hacia el glúteo y aprieta arriba.","Baja controlado hasta casi estirar."],"error":"Levantar la cadera para completar la repetición: bajaste el peso."},
+{"id":"peso-muerto-con-barra","nombre":"Peso muerto con barra","musculo":"hamstring","secundarios":["gluteal","lower-back","trapezius"],"equipo":"Barra","nivel":"Avanzado","tecnica":["Barra pegada a la canilla. Espalda recta, pecho arriba.","Empuja el suelo con los pies; la barra sube rozando la pierna.","Termina apretando el glúteo, sin hiperextender la espalda."],"error":"Redondear la espalda baja. Si se redondea, el peso es demasiado."},
+{"id":"peso-muerto-rumano-con-mancuernas","nombre":"Peso muerto rumano con mancuernas","musculo":"hamstring","secundarios":["gluteal","lower-back"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Mancuernas rozando el muslo en la bajada.","Cadera atrás, pecho arriba, espalda plana.","El estiramiento manda: baja hasta donde el isquio te deje, no más."],"error":"Bajar más allá de tu rango y redondear la lumbar."},
+{"id":"peso-muerto-convencional","nombre":"Peso muerto convencional","musculo":"hamstring","secundarios":["gluteal","lower-back","trapezius"],"equipo":"Barra","nivel":"Avanzado","tecnica":["Barra pegada a la canilla, hombros levemente por delante de la barra.","Empuja el suelo con los pies, no \"tires\" con la espalda.","Cadera y hombros suben a la vez."],"error":"Que la cadera suba primero y la espalda quede haciendo todo."},
+{"id":"peso-muerto-con-mancuerna","nombre":"Peso muerto con mancuerna","musculo":"hamstring","secundarios":["gluteal","lower-back"],"equipo":"Mancuernas","nivel":"Avanzado","tecnica":["Cadera atrás, espalda recta, mancuernas rozando la pierna.","Baja hasta sentir el estiramiento del isquio.","Sube apretando el glúteo."],"error":"Redondear la lumbar al bajar."},
+{"id":"peso-muerto-rumano-a-una-pierna","nombre":"Peso muerto rumano a una pierna","musculo":"hamstring","secundarios":["gluteal"],"equipo":"Mancuernas","nivel":"Avanzado","tecnica":["Rodilla de apoyo levemente flexionada y fija.","Baja llevando la cadera atrás, no doblando la espalda.","Aprieta el glúteo al subir."],"error":"Perder el equilibrio y compensar con la espalda."},
+{"id":"step-up-en-smith","nombre":"Step up en smith","musculo":"gluteal","secundarios":["quadriceps","hamstring"],"equipo":"Multipower","nivel":"Básico","tecnica":["Sube empujando con el talón de la pierna que está ARRIBA.","No te impulses con la pierna de abajo: esa solo acompaña.","Baja controlado, sin dejarte caer."],"error":"Empujar con la pierna de atrás en vez de subir con la de adelante."},
+{"id":"buenos-dias-en-smith","nombre":"Buenos dias en smith","musculo":"gluteal","secundarios":["hamstring","lower-back"],"equipo":"Multipower","nivel":"Básico","tecnica":["Barra en el trapecio, rodillas levemente flexionadas y fijas.","Lleva la CADERA atrás mientras el torso baja: es una bisagra, no una sentadilla.","Sube apretando glúteo e isquios."],"error":"Redondear la espalda. Si no llegas con la espalda recta, no bajes más."},
+{"id":"hip-thrust-en-maquina","nombre":"Hip thrust en máquina","musculo":"gluteal","secundarios":["hamstring","quadriceps"],"equipo":"Máquina","nivel":"Básico","tecnica":["Mentón metido y costillas abajo: el movimiento es de cadera, no de espalda.","Sube hasta alinear hombro-cadera-rodilla y aprieta 2 segundos.","Empuja con el talón, no con la punta."],"error":"Hiperextender la lumbar arriba en vez de apretar el glúteo."},
+{"id":"hip-thrust-con-barra","nombre":"Hip thrust con barra","musculo":"gluteal","secundarios":["hamstring"],"equipo":"Barra","nivel":"Intermedio","tecnica":["Borde del banco justo bajo el omóplato.","Usa una almohadilla: la barra en la cadera duele.","Aprieta el glúteo arriba 2 segundos. Ahí está todo el ejercicio."],"error":"Subir con la espalda en vez de con la cadera."},
+{"id":"patada-de-gluteo-en-maquina","nombre":"Patada de glúteo en máquina","musculo":"gluteal","secundarios":["hamstring"],"equipo":"Máquina","nivel":"Básico","tecnica":["Cadera fija contra el apoyo; solo se mueve la pierna.","Empuja hasta la extensión completa y aprieta.","Vuelve lento, sin dejar caer el peso."],"error":"Arquear la espalda para ganar rango."},
+{"id":"patada-de-gluteo-en-polea","nombre":"Patada de glúteo en polea","musculo":"gluteal","secundarios":["hamstring"],"equipo":"Polea","nivel":"Básico","tecnica":["Apóyate firme y mantén el core apretado.","Lleva el talón atrás y arriba, sin girar la cadera.","Aprieta el glúteo al final del recorrido."],"error":"Rotar la cadera para llegar más atrás: el glúteo deja de trabajar."},
+{"id":"puente-de-gluteo","nombre":"Puente de glúteo","musculo":"gluteal","secundarios":["hamstring"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Talones cerca del glúteo, punta de los pies levantada.","Sube apretando el glúteo, no empujando con la lumbar.","Mantén 2 segundos arriba."],"error":"Arquear la espalda en vez de contraer el glúteo."},
+{"id":"sentadilla-sumo-con-mancuerna","nombre":"Sentadilla sumo con mancuerna","musculo":"gluteal","secundarios":["adductors","quadriceps"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Pies bien abiertos, punteras hacia afuera.","Baja recto, rodillas siguiendo la línea del pie.","Aprieta glúteo y aductor al subir."],"error":"Dejar que las rodillas se cierren hacia adentro."},
+{"id":"abductores-en-maquina","nombre":"Abductores en máquina","musculo":"gluteal","equipo":"Máquina","nivel":"Básico","tecnica":["Espalda pegada al respaldo, pies apoyados.","Abre las piernas contra la resistencia y aprieta el glúteo medio.","Vuelve lento, sin dejar que el peso te cierre las piernas."],"error":"Inclinar el torso hacia adelante para empujar más peso."},
+{"id":"sentadilla-con-mancuerna","nombre":"Sentadilla con mancuerna","musculo":"gluteal","secundarios":["quadriceps","adductors"],"equipo":"Mancuernas","nivel":"Básico","tecnica":["Sostén la mancuerna contra el pecho, codos abajo.","Baja recto, rodillas siguiendo la línea del pie.","La mancuerna al pecho te ayuda a mantener el torso vertical."],"error":"Dejar que las rodillas se cierren hacia adentro al subir."},
+{"id":"step-up-con-mancuerna","nombre":"Step up con mancuerna","musculo":"gluteal","secundarios":["quadriceps","hamstring"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Apoya TODO el pie en el cajón, no solo la punta.","Sube empujando con el talón de la pierna de arriba.","Baja lento y controlado, sin rebotar."],"error":"Impulsarte con la pierna de abajo para subir."},
+{"id":"elevacion-de-talones-en-smith","nombre":"Elevación de talones en smith","musculo":"calves","equipo":"Barra","nivel":"Básico","tecnica":["Sube lo más alto que puedas y aguanta 2 segundos.","Baja hasta sentir el estiramiento completo.","El gemelo necesita rango, no peso."],"error":"Hacer rebotes rápidos: no estimula nada."},
+{"id":"elevacion-de-talones-en-prensa","nombre":"Elevación de talones en prensa","musculo":"calves","equipo":"Máquina","nivel":"Básico","tecnica":["Solo la punta del pie en la plataforma; el talón queda libre.","Rodilla casi estirada (no bloqueada).","Rango completo: estira abajo, aprieta arriba."],"error":"Doblar la rodilla y convertirlo en una prensa mal hecha."},
+{"id":"elevacion-de-talones-de-pie","nombre":"Elevación de talones de pie","musculo":"calves","equipo":"Peso corporal","nivel":"Básico","tecnica":["Punta del pie en el escalón, talón colgando.","Baja el talón todo lo que puedas y sube al máximo.","Apóyate solo para equilibrio, no para empujar."],"error":"Hacerlo rápido. El gemelo responde a la pausa arriba."},
+{"id":"elevacion-de-talones-peso-corporal","nombre":"Elevación de talones peso corporal","musculo":"calves","equipo":"Peso corporal","nivel":"Intermedio","tecnica":["Una pierna a la vez: dobla la carga sin necesitar peso extra.","Rango completo: baja el talón al máximo y sube al máximo.","Apóyate solo para equilibrio."],"error":"Rebotar. El gemelo necesita pausa arriba."},
+{"id":"plancha-abdominal","nombre":"Plancha abdominal","musculo":"abs","secundarios":["obliques","lower-back"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Codos bajo los hombros, cuerpo en línea recta.","Aprieta glúteo y abdomen: no dejes caer la cadera.","Respira. No aguantes la respiración."],"error":"Levantar la cadera para descansar. Si no aguantas, baja el tiempo."},
+{"id":"rueda-abdominal","nombre":"Rueda abdominal","musculo":"abs","secundarios":["lower-back","deltoids"],"equipo":"Peso corporal","nivel":"Avanzado","tecnica":["Espalda ligeramente redondeada, NUNCA arqueada.","Rueda solo hasta donde puedas volver sin perder la forma.","El abdomen frena el movimiento, no los brazos."],"error":"Estirarse de más y arquear la lumbar: es la lesión más común de este ejercicio."},
+{"id":"crunch-abdominal-en-polea","nombre":"Crunch abdominal en polea","musculo":"abs","equipo":"Polea","nivel":"Básico","tecnica":["Cadera fija: solo se enrolla la columna.","Lleva los codos hacia las rodillas, no tires con los brazos.","Exhala al contraer, aprieta 1 segundo."],"error":"Tirar del peso con los brazos y la cadera en vez del abdomen."},
+{"id":"elevacion-de-piernas-sentada","nombre":"Elevación de piernas sentada","musculo":"abs","equipo":"Peso corporal","nivel":"Intermedio","tecnica":["Manos apoyadas atrás, pecho arriba.","Lleva las rodillas al pecho y estira sin tocar el suelo.","Movimiento lento: el abdomen manda, no la inercia."],"error":"Redondear la espalda y usar impulso de piernas."},
+{"id":"elevacion-de-rodillas-colgado","nombre":"Elevación de rodillas colgado","musculo":"abs","secundarios":["forearm"],"equipo":"Peso corporal","nivel":"Intermedio","tecnica":["Sin balanceo: si te meces, el abdomen no trabaja.","Sube las rodillas al pecho enrollando la pelvis.","Baja lento y controlado."],"error":"Usar el impulso del cuerpo como péndulo."},
+{"id":"plancha-lateral","nombre":"Plancha lateral","musculo":"abs","secundarios":["abs"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Codo bajo el hombro, cuerpo en línea recta.","Sube la cadera y mantén: no la dejes caer.","Aprieta el oblicuo del lado de abajo."],"error":"Rotar el torso hacia el suelo."},
+{"id":"giro-ruso","nombre":"Giro ruso","musculo":"abs","secundarios":["abs"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Torso inclinado atrás, espalda recta.","Gira desde el TORSO, no solo moviendo los brazos.","Controla el giro: lento vale más que rápido."],"error":"Mover solo las manos de lado a lado sin girar el tronco."},
+{"id":"abdominales-con-balon","nombre":"Abdominales con balón","musculo":"abs","equipo":"Peso corporal","nivel":"Básico","tecnica":["El balón suma carga y te obliga a no tirar del cuello.","Enrolla la columna, no subas recto.","Exhala al subir, aprieta 1 segundo."],"error":"Usar impulso lanzando los brazos."},
+{"id":"abdominales-en-banco-declinado","nombre":"Abdominales en banco declinado","musculo":"abs","equipo":"Máquina","nivel":"Básico","tecnica":["Sube enrollando la columna, vértebra a vértebra.","No entrelaces las manos detrás del cuello.","Baja lento sin dejarte caer."],"error":"Tirar de la cabeza con las manos."},
+{"id":"tijeras-abdominales","nombre":"Tijeras abdominales","musculo":"abs","equipo":"Peso corporal","nivel":"Intermedio","tecnica":["Zona lumbar pegada al suelo TODO el tiempo.","Alterna las piernas sin tocar el suelo.","Si la espalda se despega, sube más las piernas."],"error":"Arquear la lumbar: te va a doler la espalda, no el abdomen."},
+{"id":"rueda-abdominal-desde-rodillas","nombre":"Rueda abdominal desde rodillas","musculo":"abs","secundarios":["lower-back"],"equipo":"Peso corporal","nivel":"Intermedio","tecnica":["Espalda ligeramente redondeada, NUNCA arqueada.","Rueda solo hasta donde puedas volver.","El abdomen frena el movimiento, no los brazos."],"error":"Estirarse de más y arquear la lumbar."},
+{"id":"rotacion-de-torso-en-polea","nombre":"Rotación de torso en polea","musculo":"abs","secundarios":["abs"],"equipo":"Polea","nivel":"Intermedio","tecnica":["El giro nace en el torso, no en los brazos.","Cadera estable: solo gira la parte alta.","Controla la vuelta, no dejes que el peso te devuelva."],"error":"Mover solo los brazos sin girar el tronco."},
+{"id":"press-pallof","nombre":"Press Pallof","musculo":"abs","secundarios":["abs"],"equipo":"Polea","nivel":"Intermedio","tecnica":["Es ANTI-rotación: la polea te quiere girar y tú lo impides.","Extiende los brazos al frente sin dejar que el torso gire.","Glúteo y abdomen apretados."],"error":"Dejar que el torso rote hacia la polea."},
+{"id":"lenador-en-polea","nombre":"Leñador en polea","musculo":"abs","secundarios":["abs"],"equipo":"Polea","nivel":"Intermedio","tecnica":["Movimiento diagonal: de arriba de un hombro a la cadera contraria.","Gira desde el torso y la cadera, brazos casi rectos.","Controla la vuelta."],"error":"Doblar los codos y tirar solo con los brazos."},
+{"id":"flexion-lateral-con-mancuerna","nombre":"Flexión lateral con mancuerna","musculo":"obliques","equipo":"Mancuernas","nivel":"Básico","tecnica":["Una sola mancuerna. La otra mano en la nuca o la cadera.","Baja recto hacia el costado, sin girar ni inclinarte adelante.","Sube contrayendo el oblicuo del lado contrario."],"error":"Usar mancuernas en ambas manos: se anulan y no hace nada."},
+{"id":"superman","nombre":"Superman","musculo":"lower-back","secundarios":["gluteal"],"equipo":"Peso corporal","nivel":"Básico","tecnica":["Boca abajo, brazos y piernas estirados.","Sube brazos y piernas a la vez, mirada al suelo.","Aguanta 2 segundos arriba y baja lento."],"error":"Levantar la cabeza y forzar el cuello."},
+{"id":"sentadilla-cosaca","nombre":"Sentadilla cosaca","musculo":"adductors","secundarios":["quadriceps","gluteal"],"equipo":"Peso corporal","nivel":"Intermedio","tecnica":["Pies bien abiertos. Baja sobre una pierna y estira la otra.","Talón de la pierna que baja siempre en el suelo.","Pecho arriba: no te caigas hacia adelante."],"error":"Despegar el talón y cargar todo en la punta del pie."},
+{"id":"aductores-en-maquina","nombre":"Aductores en máquina","musculo":"adductors","equipo":"Máquina","nivel":"Básico","tecnica":["Espalda pegada al respaldo.","Junta las piernas apretando la cara interna del muslo.","Abre controlado hasta sentir el estiramiento, sin forzar."],"error":"Abrir demasiado y forzar la ingle."}
+];
+const MUSCULOS = {"chest":"Pecho","biceps":"Bíceps","triceps":"Tríceps","forearm":"Antebrazo","deltoids":"Hombros","trapezius":"Trapecio","upper-back":"Espalda","lower-back":"Espalda baja","abs":"Abdomen","obliques":"Oblicuos","quadriceps":"Cuádriceps","hamstring":"Isquiotibiales","gluteal":"Glúteos","calves":"Gemelos","adductors":"Aductores","neck":"Cuello"};
+</script>
+<script>
+(() => {
+'use strict';
+const EX = EJERCICIOS, BY_ID = Object.fromEntries(EX.map(e => [e.id, e])), MUSC = MUSCULOS;
+const SOURCE = 'https://musclepro.cl/biblioteca/';
+let MEDIA = {}; // id -> {img, vid}: archivos subidos al artifact (opcional)
+const MUSC_ORDER = ['chest','upper-back','deltoids','biceps','triceps','forearm','trapezius','quadriceps','hamstring','gluteal','calves','adductors','abs','obliques','lower-back','neck'];
+const EQUIPOS = [...new Set(EX.map(e => e.equipo))].sort((a, b) => a.localeCompare(b, 'es'));
+const NIVELES = ['Básico', 'Intermedio', 'Avanzado'];
+const LV = { 'Básico': 'l1', 'Intermedio': 'l2', 'Avanzado': 'l3' };
+
+const PLANTILLAS = [
+  ['Full body en máquinas', 'Ideal para empezar: todo el cuerpo, guiado y seguro.', [['prensa-de-piernas',3,12,90],['press-de-pecho-en-maquina',3,12,90],['jalon-al-pecho-en-polea',3,12,90],['press-militar-en-maquina',3,12,75],['curl-femoral-tumbado-maquina',3,12,75],['remo-sentado-en-maquina',3,12,75],['plancha-abdominal',3,30,45]]],
+  ['Empuje', 'Pecho, hombro y tríceps. Día A de Empuje / Tirón / Pierna.', [['press-de-banca-con-barra',4,8,120],['press-inclinado-con-mancuernas',3,10,90],['press-militar-con-mancuernas',3,10,90],['elevaciones-laterales',3,15,60],['cruce-de-poleas',3,12,60],['jalon-de-triceps-en-polea',3,12,60],['extension-de-triceps-sobre-la-cabeza',3,12,60]]],
+  ['Tirón', 'Espalda y bíceps. Día B de Empuje / Tirón / Pierna.', [['jalon-al-pecho-en-polea',4,10,90],['remo-con-barra',4,8,120],['remo-sentado-en-polea',3,12,90],['remo-con-mancuerna-a-una-mano',3,10,75],['face-pull-en-polea',3,15,60],['curl-de-biceps-con-barra-z',3,10,60],['curl-martillo-con-mancuerna',3,12,60]]],
+  ['Pierna completa', 'Cuádriceps, isquios, glúteos y gemelos.', [['sentadilla-con-barra-en-smith',4,8,120],['prensa-de-piernas',3,12,90],['peso-muerto-rumano-con-mancuernas',3,10,90],['extension-de-cuadriceps',3,12,60],['curl-femoral-tumbado-maquina',3,12,60],['hip-thrust-con-barra',3,10,90],['elevacion-de-talones-en-prensa',4,15,45]]],
+  ['Glúteo y pierna', 'Énfasis en glúteos con máquinas y poleas.', [['hip-thrust-en-maquina',4,10,90],['sentadilla-bulgara-con-mancuernas',3,10,90],['peso-muerto-rumano-con-mancuernas',3,10,90],['patada-de-gluteo-en-polea',3,12,60],['abductores-en-maquina',3,15,60],['puente-de-gluteo',3,15,45]]],
+  ['Core', 'Abdomen y zona media en 20 minutos.', [['plancha-abdominal',3,40,45],['crunch-abdominal-en-polea',3,15,45],['elevacion-de-rodillas-colgado',3,12,60],['press-pallof',3,12,45],['giro-ruso',3,20,45],['superman',3,15,45]]],
+].map(([nombre, desc, items], i) => ({ id: 'tpl' + i, nombre, desc, items: items.filter(([x]) => BY_ID[x]).map(([exId, series, reps, descanso]) => ({ exId, series, reps, descanso })) }));
+
+// ── Utilidades ──
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const mName = m => MUSC[m] || m;
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const fmtClock = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+const fmtDate = t => new Date(t).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
+const kg = n => Math.round(n).toLocaleString('es-CL');
+const e1rm = (k, r) => k > 0 && r > 0 ? k * (1 + Math.min(r, 15) / 30) : 0;
+const isTimed = id => /plancha/.test(id);
+const unit = id => isTimed(id) ? 'seg' : 'reps';
+const IDX = new Map(EX.map(e => [e.id, norm([e.nombre, e.equipo, e.nivel, mName(e.musculo), ...(e.secundarios || []).map(mName)].join(' '))]));
+const ICON = {
+  heart: '<svg viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>', down: '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2300); }
+const initials = id => { const e = BY_ID[id]; return e ? e.nombre.split(/\s+/).filter(w => w.length > 2).slice(0, 2).map(w => w[0].toUpperCase()).join('') : '?'; };
+const mini = id => MEDIA[id]?.img ? `<span class="mini"><img loading="lazy" src="${esc(MEDIA[id].img)}" alt=""></span>` : `<span class="mini">${esc(initials(id))}</span>`;
+
+// ── Estado y almacenamiento ──
+// Con la base de datos de Claude: data/users/<tú>/gym/rutinas/*, data/users/<tú>/gym/sesiones/*, data/users/<tú>/estado
+// Sin ella (vista previa, sin sesión): solo en este navegador.
+const LKEY = 'gym_trainer_v1';
+const blank = () => ({ rutinas: [], sesiones: [], activa: null, favs: [], rest: null, ajustes: { descanso: 90, sonido: true } });
+let S = blank();
+try { const c = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (c) S = Object.assign(blank(), c); } catch (e) {}
+const store = { db: null, base: null };
+const mirror = () => { try { localStorage.setItem(LKEY, JSON.stringify(S)); } catch (e) {} };
+const writing = new Map();
+function dbWrite(path, data) { // una escritura a la vez por documento, la última gana
+  if (!store.db) return;
+  const run = async () => {
+    const st = writing.get(path); st.pending = false; const d = st.data;
+    try { if (d === null) await store.db.doc(path).delete(); else await store.db.doc(path).set(d); }
+    catch (e) { toast('No se pudo guardar en Claude'); }
+    if (st.pending) run(); else writing.delete(path);
+  };
+  const st = writing.get(path);
+  if (st) { st.data = data; st.pending = true; return; }
+  writing.set(path, { data, pending: false }); run();
+}
+const clean = o => JSON.parse(JSON.stringify(o));
+function saveRutina(r) { mirror(); dbWrite(`${store.base}/gym/rutinas/${r.id}`, clean(r)); }
+function deleteRutina(id) { mirror(); dbWrite(`${store.base}/gym/rutinas/${id}`, null); }
+function saveSesion(s) { mirror(); dbWrite(`${store.base}/gym/sesiones/${s.id}`, clean(s)); }
+function deleteSesion(id) { mirror(); dbWrite(`${store.base}/gym/sesiones/${id}`, null); }
+let estadoT, lastLocal = 0;
+function saveEstado(now) { lastLocal = Date.now(); mirror(); clearTimeout(estadoT);
+  const go = () => dbWrite(`${store.base}/estado`, clean({ activa: S.activa, rest: S.rest, favs: S.favs, ajustes: S.ajustes }));
+  if (now) go(); else estadoT = setTimeout(go, 700); }
+
+async function connect() {
+  const c = window.claude; if (!c || !c.use) return;
+  try {
+    const [db, user] = await Promise.all([c.use('db'), c.use('user')]);
+    if (!db || !user) return;
+    const me = await user.id(); if (!me) return;
+    store.db = db; store.base = `data/users/${me}`;
+    let first = { r: false, s: false, e: false };
+    const timer = setTimeout(() => toast('Tus datos en Claude tardan en cargar…'), 10000);
+    const typing = () => { const a = document.activeElement; return a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+    const done = k => { const firstTime = !first[k]; first[k] = true; if (first.r && first.s && first.e) clearTimeout(timer); setSync(); if (firstTime || !typing()) render(); };
+    db.collection(`${store.base}/gym/rutinas`).onSnapshot(q => { S.rutinas = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => Array.isArray(r.items)).sort((a, b) => (a.creada || 0) - (b.creada || 0)); mirror(); done('r'); }, () => {});
+    db.collection(`${store.base}/gym/sesiones`).onSnapshot(q => { S.sesiones = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => Array.isArray(s.ejercicios)).sort((a, b) => a.inicio - b.inicio); mirror(); done('s'); }, () => {});
+    db.doc(`${store.base}/estado`).onSnapshot(d => {
+      if (first.e && (d.metadata.hasPendingWrites || writing.has(`${store.base}/estado`) || Date.now() - lastLocal < 4000)) return;
+      const v = d.exists ? d.data() : {};
+      if (!first.e || !d.metadata.fromCache) { S.activa = v.activa ?? S.activa ?? null; S.rest = v.rest ?? null; S.favs = v.favs || []; S.ajustes = Object.assign(blank().ajustes, v.ajustes); if (S.rest) startRestLoop(); }
+      mirror(); done('e');
+    }, () => {});
+  } catch (e) {}
+}
+function setSync() { const el = $('#sync'); el.classList.toggle('on', !!store.db); el.lastElementChild.textContent = store.db ? 'Guardado en Claude' : 'Solo este navegador'; }
+
+async function loadMedia() { try { const r = await fetch('media.json'); if (r.ok) { MEDIA = await r.json(); render(); } } catch (e) {} }
+
+// ── UI ──
+const ui = { tab: 'biblioteca', lib: { q: '', musc: '', equipo: '', nivel: '', favs: false }, pick: null, editing: null, openEx: 0, progEx: '', coach: { goal: '', busy: false, plan: null, err: '', analysis: '', abusy: false } };
+try { Object.assign(ui.lib, JSON.parse(localStorage.getItem(LKEY + '_lib') || '{}')); } catch (e) {}
+const persistLib = () => { try { localStorage.setItem(LKEY + '_lib', JSON.stringify(ui.lib)); } catch (e) {} };
+
+function render() {
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
+  $('#liveDot').hidden = !S.activa;
+  const v = ({ biblioteca: vLib, rutinas: vRutinas, entrenar: vEntrenar, progreso: vProgreso, coach: vCoach })[ui.tab]();
+  $('#title').textContent = v.title; $('#topActions').innerHTML = v.actions || ''; $('#view').innerHTML = v.html;
+  if (ui.tab === 'progreso') drawCharts();
+}
+
+function lastSets(exId) {
+  for (let i = S.sesiones.length - 1; i >= 0; i--) { const e = S.sesiones[i].ejercicios.find(x => x.exId === exId && x.sets.some(s => s.done)); if (e) return e.sets.filter(s => s.done); }
+  return null;
+}
+function best(exId, list = S.sesiones) {
+  let b = { e1rm: 0, kg: 0, reps: 0 };
+  list.forEach(s => s.ejercicios.forEach(e => { if (e.exId !== exId) return; e.sets.forEach(st => { if (!st.done) return; const k = num(st.kg), r = num(st.reps), v = e1rm(k, r); if (v > b.e1rm || (!b.e1rm && !v && r > b.reps)) b = { e1rm: v, kg: k, reps: r }; }); }));
+  return b;
+}
+
+// Biblioteca
+function filtered() {
+  const { q, musc, equipo, nivel, favs } = ui.lib, terms = norm(q).split(/\s+/).filter(Boolean);
+  return EX.filter(e => (!musc || e.musculo === musc || (musc === 'upper-back' && e.musculo === 'lower-back')) && (!equipo || e.equipo === equipo) && (!nivel || e.nivel === nivel) && (!favs || S.favs.includes(e.id)) && terms.every(t => IDX.get(e.id).includes(t)));
+}
+function vLib() {
+  const list = filtered(), { q, musc, equipo, nivel, favs } = ui.lib;
+  const present = MUSC_ORDER.filter(m => m !== 'lower-back' && EX.some(e => e.musculo === m));
+  const added = {}; let banner = '';
+  if (ui.pick) {
+    const t = ui.pick.target === 'rutina' ? S.rutinas.find(r => r.id === ui.pick.id) : S.activa;
+    ((t && (t.items || t.ejercicios)) || []).forEach(it => { added[it.exId] = (added[it.exId] || 0) + 1; });
+    banner = `<div class="panel row" style="margin-bottom:12px;border-color:var(--accent)"><div class="grow"><b>Toca para añadir</b><div class="small muted">a «${esc(ui.pick.nombre)}»</div></div><button class="btn sm" data-act="pick-done">Listo</button></div>`;
+  }
+  return { title: ui.pick ? 'Añadir' : 'Biblioteca', html: `${banner}
+    <input id="q" class="search" type="search" placeholder="Buscar ejercicio, máquina o músculo" value="${esc(q)}" data-lib="q" autocomplete="off" aria-label="Buscar">
+    <div class="chips"><button class="chip ${!musc ? 'active' : ''}" data-act="musc" data-v="">Todos</button>${present.map(m => `<button class="chip ${musc === m ? 'active' : ''}" data-act="musc" data-v="${m}">${esc(mName(m))}</button>`).join('')}</div>
+    <div class="filters">
+      <select id="f-eq" class="sel" data-lib="equipo" aria-label="Equipo"><option value="">Todo el equipo</option>${EQUIPOS.map(x => `<option ${equipo === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+      <select id="f-lv" class="sel" data-lib="nivel" aria-label="Nivel"><option value="">Todos los niveles</option>${NIVELES.map(x => `<option ${nivel === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <button class="icon-btn ${favs ? 'on' : ''}" data-act="lib-favs" aria-label="Solo favoritos" title="Solo favoritos">${ICON.heart}</button>
+    </div>
+    <div class="count">${list.length} ejercicio${list.length === 1 ? '' : 's'}</div>
+    ${list.length ? `<div class="grid">${list.map(e => card(e, added[e.id])).join('')}</div>` : `<div class="empty"><h3>Sin resultados</h3>Prueba otro filtro o búsqueda.</div>`}
+    <p class="credit">Ejercicios y técnica: <a href="${SOURCE}" target="_blank" rel="noopener">Biblioteca de ejercicios MUSCLEPRO</a></p>` };
+}
+function card(e, n) {
+  const m = MEDIA[e.id];
+  return `<button class="card" data-act="${ui.pick ? 'pick' : 'detail'}" data-id="${e.id}">
+    <div class="thumb">${m?.img ? `<img loading="lazy" src="${esc(m.img)}" alt="">` : `<div class="ph"><b>${esc(mName(e.musculo))}</b><span>${esc(e.equipo)}</span></div>`}
+      <span class="lv ${LV[e.nivel] || ''}">${esc(e.nivel)}</span>${n ? `<span class="mark">✓ ${n}</span>` : S.favs.includes(e.id) ? '<span class="fav">♥</span>' : ''}</div>
+    <div class="card-body"><p class="card-title">${esc(e.nombre)}</p><div class="card-meta">${esc(mName(e.musculo))} · ${esc(e.equipo)}</div></div></button>`;
+}
+function info(e) {
+  const m = MEDIA[e.id];
+  const media = m?.vid ? `<div class="media"><video src="${esc(m.vid)}" ${m.img ? `poster="${esc(m.img)}"` : ''} autoplay muted loop playsinline controls preload="metadata"></video></div>`
+    : `<a class="media-link" href="${SOURCE}" target="_blank" rel="noopener">Ver el video de la técnica en la biblioteca MUSCLEPRO <span>↗</span></a>`;
+  return `${media}<div><span class="tag main">${esc(mName(e.musculo))}</span>${(e.secundarios || []).map(x => `<span class="tag">${esc(mName(x))}</span>`).join('')}</div>
+    ${e.tecnica?.length ? `<div class="h2" style="margin-top:8px">Técnica</div><ul class="tips">${e.tecnica.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    ${e.error ? `<div class="warn-box"><b>Error común:</b> ${esc(e.error)}</div>` : ''}`;
+}
+function openDetail(id) {
+  const e = BY_ID[id]; if (!e) return; const b = best(id);
+  sheet(`<div class="row" style="align-items:flex-start"><div class="grow"><h2>${esc(e.nombre)}</h2><div class="small muted">${esc(e.equipo)} · ${esc(e.nivel)}</div></div>
+    <button class="icon-btn ${S.favs.includes(id) ? 'on' : ''}" data-act="fav" data-id="${id}" aria-label="Favorito">${ICON.heart}</button></div><div style="height:12px"></div>
+    ${info(e)}
+    ${b.e1rm || b.reps ? `<div class="panel small" style="margin-bottom:10px">Tu mejor serie: <b>${b.kg ? b.kg + ' kg × ' : ''}${b.reps} ${unit(id)}</b>${b.e1rm ? ` · 1RM estimado <b>${Math.round(b.e1rm)} kg</b>` : ''}</div>` : ''}
+    <div class="stack">${S.activa ? `<button class="btn block" data-act="add-to-session" data-id="${id}">+ Añadir al entrenamiento</button>` : ''}
+      <button class="btn block ${S.activa ? 'ghost' : ''}" data-act="routine-menu" data-id="${id}">Añadir a una rutina</button>
+      ${!S.activa ? `<button class="btn block ghost" data-act="quick-start" data-id="${id}">Entrenar solo este ejercicio</button>` : ''}</div>`);
+}
+
+// Rutinas
+function summary(r) {
+  const sets = r.items.reduce((a, it) => a + num(it.series), 0), mins = Math.round(r.items.reduce((a, it) => a + num(it.series) * (45 + num(it.descanso)), 0) / 60);
+  const ms = [...new Set(r.items.map(it => BY_ID[it.exId]?.musculo).filter(Boolean))].map(mName).slice(0, 4).join(', ');
+  return `${r.items.length} ejercicios · ${sets} series · ~${mins} min${ms ? ' · ' + ms : ''}`;
+}
+function rCard(r, tpl) {
+  return `<div class="panel routine"><h3>${esc(r.nombre)}</h3><div class="small muted">${r.desc ? esc(r.desc) + '<br>' : ''}${summary(r)}</div>
+    <div class="chain">${r.items.slice(0, 8).map(it => mini(it.exId)).join('')}</div>
+    <div class="row"><button class="btn sm" data-act="start" data-id="${r.id}" ${r.items.length ? '' : 'disabled'}>▶ Entrenar</button>
+    ${tpl ? `<button class="btn sm ghost" data-act="copy-tpl" data-id="${r.id}">Copiar y editar</button>` : `<button class="btn sm ghost" data-act="edit" data-id="${r.id}">Editar</button>`}</div></div>`;
+}
+function vRutinas() {
+  if (ui.editing) return vEditor();
+  return { title: 'Rutinas', html: `<div class="row"><button class="btn grow" data-act="new-routine">+ Crear rutina</button><button class="btn ghost" data-tab-go="coach">Pedir a Claude</button></div>
+    <div class="h2">Mis rutinas</div>
+    ${S.rutinas.length ? `<div class="list">${S.rutinas.map(r => rCard(r)).join('')}</div>` : `<div class="empty" style="padding:18px"><h3>Sin rutinas aún</h3>Crea una, copia una plantilla o pídele una al Coach.</div>`}
+    <div class="h2">Plantillas</div><div class="list">${PLANTILLAS.map(r => rCard(r, true)).join('')}</div>` };
+}
+function vEditor() {
+  const r = S.rutinas.find(x => x.id === ui.editing); if (!r) { ui.editing = null; return vRutinas(); }
+  return { title: 'Editar rutina', actions: `<button class="btn sm ghost" data-act="close-editor">Listo</button>`, html: `
+    <input id="r-name" class="text-in" value="${esc(r.nombre)}" data-rfield="nombre" aria-label="Nombre de la rutina">
+    <div class="small muted" style="margin:8px 2px">${summary(r)}</div>
+    <div class="list">${r.items.map((it, i) => { const e = BY_ID[it.exId]; if (!e) return ''; return `<div class="edit-item">
+      <div class="row">${mini(e.id)}<div class="grow"><div style="font-weight:700">${esc(e.nombre)}</div><div class="small muted">${esc(mName(e.musculo))} · ${esc(e.equipo)}</div></div>
+        <button class="icon-btn" data-act="mv" data-i="${i}" data-d="-1" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>${ICON.up}</button>
+        <button class="icon-btn" data-act="mv" data-i="${i}" data-d="1" aria-label="Bajar" ${i === r.items.length - 1 ? 'disabled' : ''}>${ICON.down}</button>
+        <button class="icon-btn" data-act="rm-item" data-i="${i}" aria-label="Quitar">${ICON.x}</button></div>
+      <div class="params">
+        <div><label for="s${i}">Series</label><input id="s${i}" class="num" type="number" inputmode="numeric" min="1" value="${esc(it.series)}" data-ifield="series" data-i="${i}"></div>
+        <div><label for="r${i}">${isTimed(e.id) ? 'Segundos' : 'Reps'}</label><input id="r${i}" class="num" type="number" inputmode="numeric" min="1" value="${esc(it.reps)}" data-ifield="reps" data-i="${i}"></div>
+        <div><label for="d${i}">Descanso (s)</label><input id="d${i}" class="num" type="number" inputmode="numeric" min="0" step="15" value="${esc(it.descanso)}" data-ifield="descanso" data-i="${i}"></div></div></div>`; }).join('')}</div>
+    <div class="stack" style="margin-top:14px"><button class="btn block ghost" data-act="pick-routine">+ Añadir ejercicios</button>
+      <button class="btn block" data-act="start" data-id="${r.id}" ${r.items.length ? '' : 'disabled'}>▶ Entrenar esta rutina</button>
+      <button class="btn block danger" data-act="del-routine">Eliminar rutina</button></div>` };
+}
+
+// Sesión
+function entry(exId, series = 3, reps = 10, descanso = S.ajustes.descanso) {
+  const prev = lastSets(exId) || [], n = Math.max(1, num(series) || 3);
+  return { exId, descanso: num(descanso) || S.ajustes.descanso, objetivo: num(reps) || 10,
+    sets: Array.from({ length: n }, (_, i) => ({ kg: '', reps: '', done: false, pkg: prev[i]?.kg ?? prev[prev.length - 1]?.kg ?? '', preps: prev[i]?.reps ?? '' })) };
+}
+const makeSession = (nombre, items, rutinaId = null) => ({ id: uid(), rutinaId, nombre, inicio: Date.now(), fin: null, ejercicios: items.map(it => entry(it.exId, it.series, it.reps, it.descanso)) });
+async function startSession(s) {
+  if (S.activa && !(await ask('Ya tienes un entrenamiento en curso. ¿Descartarlo y empezar este?', 'Descartar y empezar'))) return;
+  S.activa = s; S.rest = null; stopRest(); ui.openEx = 0; ui.tab = 'entrenar'; ui.editing = null; ui.pick = null;
+  saveEstado(true); closeSheet(); render(); wake(true); scrollTo(0, 0);
+}
+function stats(s) { let sets = 0, vol = 0, total = 0; s.ejercicios.forEach(e => e.sets.forEach(st => { total++; if (st.done) { sets++; vol += num(st.kg) * num(st.reps); } })); return { sets, vol, total }; }
+function vEntrenar() {
+  const s = S.activa;
+  if (!s) return { title: 'Entrenar', html: `<div class="empty" style="padding:16px 8px 10px"><h3>¿Qué entrenamos hoy?</h3>Elige una rutina o empieza libre y añade máquinas sobre la marcha.</div>
+    <button class="btn block" data-act="free-start">+ Entrenamiento libre</button><div class="h2">Desde una rutina</div>
+    <div class="list">${[...S.rutinas, ...PLANTILLAS].map(r => `<button class="item" data-act="start" data-id="${r.id}">${mini(r.items[0]?.exId)}<div class="grow"><div class="t">${esc(r.nombre)}</div><div class="s">${summary(r)}</div></div><span class="muted">▶</span></button>`).join('')}</div>` };
+  const st = stats(s);
+  return { title: 'Entrenando', html: `<div class="panel wo-head"><div class="grow"><div class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.nombre)}</div><div class="clock" id="clock">${fmtClock((Date.now() - s.inicio) / 1000)}</div></div><button class="btn" data-act="finish">Terminar</button></div>
+    <div class="stats3"><div class="stat"><b>${st.sets}/${st.total}</b><span>Series</span></div><div class="stat"><b>${kg(st.vol)}</b><span>kg volumen</span></div>
+      <div class="stat"><b>${s.ejercicios.filter(e => e.sets.length && e.sets.every(x => x.done)).length}/${s.ejercicios.length}</b><span>Ejercicios</span></div></div>
+    ${s.ejercicios.map(woEx).join('')}
+    <div class="stack" style="margin-top:14px"><button class="btn block ghost" data-act="pick-session">+ Añadir ejercicio</button><button class="btn block danger" data-act="discard">Descartar entrenamiento</button></div>` };
+}
+function woEx(we, i) {
+  const e = BY_ID[we.exId]; if (!e) return '';
+  const done = we.sets.filter(x => x.done).length, all = we.sets.length && done === we.sets.length, u = unit(e.id);
+  return `<div class="wo-ex ${all ? 'done' : ''}" id="wo-${i}"><button class="wo-ex-head" data-act="toggle-ex" data-i="${i}">${mini(e.id)}
+    <div class="grow"><div style="font-weight:700">${esc(e.nombre)}</div><div class="small muted">${esc(e.equipo)} · ${we.objetivo} ${u} · ${we.descanso}s descanso</div></div><span class="pill">${done}/${we.sets.length}</span></button>
+    ${ui.openEx === i ? `<div class="wo-ex-body">${info(e)}
+      <div style="overflow-x:auto"><table class="sets"><thead><tr><th>#</th><th>Anterior</th><th>kg</th><th>${u}</th><th></th><th></th></tr></thead><tbody>
+      ${we.sets.map((st, j) => `<tr class="${st.done ? 'ok' : ''}"><td class="n">${j + 1}</td><td class="prev">${st.pkg !== '' || st.preps !== '' ? `${esc(st.pkg || 0)}×${esc(st.preps || '–')}` : '—'}</td>
+        <td><input id="k${i}-${j}" class="num" type="number" inputmode="decimal" step="0.5" min="0" placeholder="${esc(st.pkg || '0')}" value="${esc(st.kg)}" data-sfield="kg" data-i="${i}" data-j="${j}" aria-label="kg serie ${j + 1}"></td>
+        <td><input id="p${i}-${j}" class="num" type="number" inputmode="numeric" min="0" placeholder="${esc(st.preps || we.objetivo)}" value="${esc(st.reps)}" data-sfield="reps" data-i="${i}" data-j="${j}" aria-label="${u} serie ${j + 1}"></td>
+        <td><button class="check ${st.done ? 'on' : ''}" data-act="check" data-i="${i}" data-j="${j}" aria-label="Serie hecha">✓</button></td>
+        <td><button class="del-set" data-act="del-set" data-i="${i}" data-j="${j}" aria-label="Borrar serie">×</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="row wrap" style="margin-top:8px"><button class="btn sm ghost" data-act="add-set" data-i="${i}">+ Serie</button><button class="btn sm ghost" data-act="rest-cfg" data-i="${i}">Descanso: ${we.descanso}s</button><span class="grow"></span>
+        <button class="btn sm ghost" data-act="mv-ex" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button class="btn sm ghost" data-act="mv-ex" data-i="${i}" data-d="1" ${i === S.activa.ejercicios.length - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button>
+        <button class="btn sm danger" data-act="rm-ex" data-i="${i}">Quitar</button></div></div>` : ''}</div>`;
+}
+async function finish() {
+  const s = S.activa; if (!s) return; const st = stats(s);
+  if (!st.sets) { if (await ask('No marcaste ninguna serie. ¿Descartar el entrenamiento?', 'Descartar')) discard(); return; }
+  const prev = S.sesiones.slice();
+  const out = { id: s.id, rutinaId: s.rutinaId, nombre: s.nombre, inicio: s.inicio, fin: Date.now(),
+    ejercicios: s.ejercicios.map(e => ({ exId: e.exId, objetivo: e.objetivo, descanso: e.descanso, sets: e.sets.filter(x => x.done).map(x => ({ kg: num(x.kg), reps: num(x.reps), done: true })) })).filter(e => e.sets.length) };
+  const prs = out.ejercicios.map(e => { const nb = best(e.exId, [out]), ob = best(e.exId, prev); return nb.e1rm > ob.e1rm && ob.e1rm > 0 ? { exId: e.exId, nb } : null; }).filter(Boolean);
+  S.sesiones.push(out); S.activa = null; S.rest = null; stopRest(); saveSesion(out); saveEstado(true); wake(false);
+  ui.tab = 'progreso'; render();
+  sheet(`<div style="text-align:center"><h2 style="font-family:var(--font-display);font-size:30px;text-transform:uppercase">Entrenamiento completado</h2><div class="muted">${esc(out.nombre)}</div></div>
+    <div class="stats3" style="margin-block:16px"><div class="stat"><b>${fmtClock((out.fin - out.inicio) / 1000)}</b><span>Duración</span></div><div class="stat"><b>${st.sets}</b><span>Series</span></div><div class="stat"><b>${kg(st.vol)}</b><span>kg volumen</span></div></div>
+    ${prs.length ? `<div class="h2">Nuevos récords</div><div class="list">${prs.map(p => `<div class="item">${mini(p.exId)}<div class="grow"><div class="t">${esc(BY_ID[p.exId]?.nombre)}</div><div class="s">${p.nb.kg} kg × ${p.nb.reps} · 1RM est. ${Math.round(p.nb.e1rm)} kg</div></div></div>`).join('')}</div>` : ''}
+    <button class="btn block" style="margin-top:16px" data-act="close-sheet">Listo</button>`);
+}
+function discard() { S.activa = null; S.rest = null; stopRest(); saveEstado(true); wake(false); render(); }
+
+// Descanso
+let restLoop = null, actx = null;
+function startRest(sec) { if (!sec) return; S.rest = { end: Date.now() + sec * 1000, total: sec }; saveEstado(true); startRestLoop(); }
+function startRestLoop() { clearInterval(restLoop); tick(); restLoop = setInterval(tick, 250); }
+function stopRest() { clearInterval(restLoop); restLoop = null; $('#restBar').hidden = true; }
+function tick() {
+  if (!S.rest) return stopRest();
+  const left = (S.rest.end - Date.now()) / 1000;
+  if (left <= 0) { const fresh = left > -5; S.rest = null; saveEstado(true); stopRest(); if (fresh) { try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} beep(); toast('Descanso terminado. A la siguiente serie.'); } return; }
+  $('#restBar').hidden = false; $('#restTime').textContent = fmtClock(Math.ceil(left)); $('#restFill').style.width = (left / S.rest.total * 100) + '%';
+}
+function beep() {
+  if (!S.ajustes.sonido || !actx) return;
+  try { [0, .25, .5].forEach((t, k) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = k === 2 ? 1320 : 880; o.connect(g); g.connect(actx.destination);
+    const t0 = actx.currentTime + t; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.3, t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + .18); o.start(t0); o.stop(t0 + .2); }); } catch (e) {}
+}
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+let wl = null;
+async function wake(on) { try { if (on && !wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } if (!on && wl) { await wl.release(); wl = null; } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.activa) wake(true); });
+
+// Progreso
+function streak() {
+  const wk = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+  const w = new Set(S.sesiones.map(s => wk(s.inicio))); let n = 0, cur = wk(Date.now()); if (!w.has(cur)) cur = wk(cur - 3 * 864e5);
+  while (w.has(cur)) { n++; cur = wk(cur - 3 * 864e5); } return n;
+}
+function vProgreso() {
+  const ses = S.sesiones, today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, k) => { const d = new Date(today); d.setDate(d.getDate() - 6 + k); return d; });
+  const trained = new Set(ses.map(s => new Date(s.inicio).toDateString()));
+  const used = [...new Set(ses.flatMap(s => s.ejercicios.map(e => e.exId)))].filter(id => BY_ID[id]);
+  if (!used.includes(ui.progEx)) ui.progEx = used[0] || '';
+  const recs = used.map(id => ({ id, b: best(id) })).filter(r => r.b.e1rm).sort((a, b) => b.b.e1rm - a.b.e1rm).slice(0, 8);
+  return { title: 'Progreso', html: `<div class="stats3" style="margin-top:0"><div class="stat"><b>${ses.length}</b><span>Entrenos</span></div><div class="stat"><b>${ses.filter(s => s.inicio > Date.now() - 30 * 864e5).length}</b><span>Últimos 30 días</span></div><div class="stat"><b>${streak()}</b><span>Semanas seguidas</span></div></div>
+    <div class="panel" style="margin-top:10px"><div class="small muted">Últimos 7 días</div><div class="week">${days.map(d => `<div><i class="${trained.has(d.toDateString()) ? 'on' : ''}"></i>${d.toLocaleDateString('es-CL', { weekday: 'narrow' })}</div>`).join('')}</div></div>
+    ${ses.length ? `<div class="h2">Volumen por entrenamiento (kg)</div><div class="panel"><svg class="chart" id="volChart" role="img" aria-label="Volumen por entrenamiento"></svg></div>
+    <div class="h2">Progreso por ejercicio</div><div class="panel"><select id="prog-ex" class="sel" data-change="prog-ex" aria-label="Ejercicio">${used.map(id => `<option value="${id}" ${id === ui.progEx ? 'selected' : ''}>${esc(BY_ID[id].nombre)}</option>`).join('')}</select>
+      <svg class="chart" id="exChart" style="margin-top:10px" role="img" aria-label="Progreso del ejercicio"></svg><div class="small muted" id="exNote"></div></div>
+    ${recs.length ? `<div class="h2">Récords · 1RM estimado</div><div class="panel"><table class="rec">${recs.map(r => `<tr><td>${esc(BY_ID[r.id].nombre)}<div class="small muted">${r.b.kg} kg × ${r.b.reps}</div></td><td>${Math.round(r.b.e1rm)} kg</td></tr>`).join('')}</table></div>` : ''}
+    <div class="h2">Historial</div><div class="list">${ses.slice().reverse().slice(0, 60).map(s => { const t = stats(s); return `<button class="item" data-act="show-session" data-id="${s.id}">${mini(s.ejercicios[0]?.exId)}<div class="grow"><div class="t">${esc(s.nombre)}</div><div class="s">${fmtDate(s.inicio)} · ${fmtClock(((s.fin || s.inicio) - s.inicio) / 1000)} · ${t.sets} series · ${kg(t.vol)} kg</div></div></button>`; }).join('')}</div>`
+    : `<div class="empty"><h3>Sin entrenamientos todavía</h3>Termina tu primer entrenamiento y aquí verás tu progreso.</div>`}
+    <div class="h2">Ajustes</div><div class="panel stack">
+      <div class="row"><label for="set-rest" class="grow">Descanso por defecto (s)</label><input id="set-rest" class="num" style="width:90px" type="number" min="0" step="15" value="${S.ajustes.descanso}" data-setting="descanso"></div>
+      <div class="row"><label for="set-snd" class="grow">Sonido al terminar el descanso</label><input id="set-snd" type="checkbox" ${S.ajustes.sonido ? 'checked' : ''} data-setting="sonido" style="width:22px;height:22px;accent-color:var(--accent)"></div>
+      <div class="small muted">${store.db ? 'Tus rutinas e historial se guardan en tu cuenta de Claude: los ves en cualquier dispositivo y puedes pedirle a Claude en el chat que los lea o cree rutinas.' : 'Sin conexión con Claude: los datos quedan solo en este navegador.'}</div></div>
+    <p class="credit">Ejercicios y técnica: <a href="${SOURCE}" target="_blank" rel="noopener">Biblioteca de ejercicios MUSCLEPRO</a></p>` };
+}
+function chart(el, pts, { bar = false, suffix = '' } = {}) {
+  if (!el) return; const W = el.clientWidth || 320, H = 180, P = { l: 40, r: 12, t: 12, b: 22 };
+  el.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!pts.length) { el.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">Sin datos</text>`; return; }
+  const vals = pts.map(p => p.v), max = Math.max(...vals) * 1.1 || 1, min = bar ? 0 : Math.max(0, Math.min(...vals) * .9);
+  const step = (W - P.l - P.r) / Math.max(1, pts.length - (bar ? 0 : 1));
+  const x = i => bar ? P.l + (i + .5) * (W - P.l - P.r) / pts.length : P.l + (pts.length === 1 ? (W - P.l - P.r) / 2 : i * step);
+  const y = v => P.t + (H - P.t - P.b) * (1 - (v - min) / (max - min || 1));
+  let g = '';
+  for (let k = 0; k <= 3; k++) { const v = min + (max - min) * k / 3; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l - 6}" y="${y(v) + 3}" text-anchor="end" fill="var(--muted)" font-size="10">${Math.round(v).toLocaleString('es-CL')}</text>`; }
+  const every = Math.ceil(pts.length / 6);
+  pts.forEach((p, i) => { if (i % every === 0 || i === pts.length - 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" fill="var(--muted)" font-size="10">${esc(p.l)}</text>`; });
+  if (bar) { const bw = Math.max(4, Math.min(26, (W - P.l - P.r) / pts.length * .6)); pts.forEach((p, i) => { g += `<rect x="${x(i) - bw / 2}" y="${y(p.v)}" width="${bw}" height="${Math.max(0, y(0) - y(p.v))}" rx="3" fill="var(--accent)"><title>${esc(p.l)}: ${Math.round(p.v)}${suffix}</title></rect>`; }); }
+  else { g += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ')}"/>`;
+    pts.forEach((p, i) => { g += `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === pts.length - 1 ? 5 : 3.5}" fill="${i === pts.length - 1 ? 'var(--accent)' : 'var(--surface)'}" stroke="var(--accent)" stroke-width="2"><title>${esc(p.l)}: ${Math.round(p.v)}${suffix}</title></circle>`; }); }
+  el.innerHTML = g;
+}
+function drawCharts() {
+  const sh = t => new Date(t).toLocaleDateString('es-CL', { day: 'numeric', month: 'numeric' });
+  chart($('#volChart'), S.sesiones.slice(-14).map(s => ({ l: sh(s.inicio), v: stats(s).vol })), { bar: true, suffix: ' kg' });
+  if (!ui.progEx) return;
+  const w = S.sesiones.some(s => s.ejercicios.some(e => e.exId === ui.progEx && e.sets.some(x => num(x.kg) > 0)));
+  const pts = S.sesiones.filter(s => s.ejercicios.some(e => e.exId === ui.progEx)).map(s => { const b = best(ui.progEx, [s]); return { l: sh(s.inicio), v: w ? b.e1rm : b.reps }; });
+  chart($('#exChart'), pts.slice(-20), { suffix: w ? ' kg' : ' ' + unit(ui.progEx) });
+  $('#exNote').textContent = w ? '1RM estimado por sesión (fórmula de Epley), en kg.' : `Máximo de ${unit(ui.progEx)} por sesión.`;
+}
+function showSession(id) {
+  const s = S.sesiones.find(x => x.id === id); if (!s) return; const t = stats(s);
+  sheet(`<h2>${esc(s.nombre)}</h2><div class="muted small">${new Date(s.inicio).toLocaleString('es-CL', { dateStyle: 'full', timeStyle: 'short' })}</div>
+    <div class="stats3" style="margin-block:14px"><div class="stat"><b>${fmtClock(((s.fin || s.inicio) - s.inicio) / 1000)}</b><span>Duración</span></div><div class="stat"><b>${t.sets}</b><span>Series</span></div><div class="stat"><b>${kg(t.vol)}</b><span>kg volumen</span></div></div>
+    <div class="list">${s.ejercicios.map(e => `<div class="item">${mini(e.exId)}<div class="grow"><div class="t">${esc(BY_ID[e.exId]?.nombre || e.exId)}</div><div class="small muted">${e.sets.map(x => `${x.kg ? x.kg + ' kg × ' : ''}${x.reps}`).join(' · ')}</div></div></div>`).join('')}</div>
+    <div class="stack" style="margin-top:16px"><button class="btn block" data-act="repeat-session" data-id="${s.id}">Repetir este entrenamiento</button><button class="btn block danger" data-act="del-session" data-id="${s.id}">Eliminar del historial</button></div>`);
+}
+
+// Coach (Claude dentro de la app)
+let sampleFn = null, sampleState = 'loading';
+async function initSample() { try { sampleFn = window.claude?.use ? await window.claude.use('sample') : null; } catch (e) { sampleFn = null; } sampleState = sampleFn ? 'ok' : 'off'; if (ui.tab === 'coach') render(); }
+const CATALOG = () => EX.map(e => `${e.id} | ${e.nombre} | ${mName(e.musculo)} | ${e.equipo} | ${e.nivel}`).join('\n');
+const errCopy = e => ({ not_granted: 'No diste permiso a Claude en esta página.', sampling_disabled: 'Claude no está disponible en esta cuenta.', rate_limited: 'Demasiadas consultas seguidas. Espera un momento y vuelve a intentar.', session_expired: 'Tu sesión expiró. Vuelve a iniciar sesión en Claude.', invalid_json: 'La respuesta no vino en el formato esperado. Intenta de nuevo.', refused: 'Claude no pudo responder a esa petición. Reformúlala.' }[e?.code] || 'Algo falló al consultar a Claude. Intenta de nuevo.');
+const EXAMPLES = ['3 días a la semana, principiante, solo máquinas', 'Glúteos y piernas, 45 minutos', 'Espalda y bíceps para ganar fuerza', 'Full body rápido de 30 minutos', 'Tengo dolor de espalda baja: algo suave'];
+function historySummary() {
+  const last = S.sesiones.slice(-15).map(s => `${new Date(s.inicio).toISOString().slice(0, 10)} «${s.nombre}» ${Math.round(((s.fin || s.inicio) - s.inicio) / 60000)}min: ` + s.ejercicios.map(e => `${BY_ID[e.exId]?.nombre || e.exId} [${e.sets.map(x => `${x.kg ? x.kg + 'kg×' : ''}${x.reps}`).join(', ')}]`).join('; ')).join('\n');
+  return last || '(sin entrenamientos registrados)';
+}
+function vCoach() {
+  const c = ui.coach, off = sampleState === 'off';
+  const plan = c.plan ? `<div class="panel" style="margin-top:12px"><h3 style="margin:0 0 4px">${esc(c.plan.nombre)}</h3><div class="small muted">${c.plan.desc ? esc(c.plan.desc) + '<br>' : ''}${summary(c.plan)}</div>
+      <div class="list" style="margin-top:10px">${c.plan.items.map(it => `<button class="item" data-act="detail" data-id="${it.exId}">${mini(it.exId)}<div class="grow"><div class="t">${esc(BY_ID[it.exId].nombre)}</div><div class="s">${it.series} × ${it.reps} ${unit(it.exId)} · ${it.descanso}s${it.nota ? ' · ' + esc(it.nota) : ''}</div></div></button>`).join('')}</div>
+      <div class="row wrap" style="margin-top:12px"><button class="btn" data-act="plan-save">Guardar rutina</button><button class="btn ghost" data-act="plan-start">▶ Entrenar ahora</button></div></div>` : '';
+  return { title: 'Coach', html: `<div class="coach-hero"><h2>Tu coach con Claude</h2><div class="small muted">Claude arma rutinas solo con los ${EX.length} ejercicios de la biblioteca y revisa tu historial. Usa tu cuenta de Claude; la primera vez te pedirá permiso.</div></div>
+    ${off ? `<div class="panel" style="margin-top:12px">El coach solo funciona al abrir esta app dentro de Claude con tu sesión iniciada.</div>` : ''}
+    <div class="h2">Crear una rutina</div><div class="panel stack">
+      <label for="goal" class="small muted">Cuéntale tu objetivo, días, tiempo, nivel o molestias</label>
+      <textarea id="goal" data-coach="goal" placeholder="Ej: 4 días, quiero ganar masa en pecho y espalda, nivel intermedio">${esc(c.goal)}</textarea>
+      <div class="chips" style="padding-top:0">${EXAMPLES.map(x => `<button class="chip" data-act="goal-ex" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <button class="btn block" data-act="gen" ${c.busy || off ? 'disabled' : ''}>${c.busy ? 'Claude está armando tu rutina…' : 'Generar rutina'}</button>
+      ${c.err ? `<div class="warn-box">${esc(c.err)}</div>` : ''}</div>${plan}
+    <div class="h2">Analizar mi progreso</div><div class="panel stack">
+      <div class="small muted">${S.sesiones.length ? `Claude revisa tus últimos ${Math.min(15, S.sesiones.length)} entrenamientos y te sugiere qué ajustar.` : 'Registra al menos un entrenamiento para analizarlo.'}</div>
+      <button class="btn block ghost" data-act="analyze" ${c.abusy || off || !S.sesiones.length ? 'disabled' : ''}>${c.abusy ? 'Analizando…' : 'Analizar con Claude'}</button>
+      <div id="analysis" class="answer">${esc(c.analysis)}</div></div>` };
+}
+async function generate() {
+  const c = ui.coach; if (!sampleFn || c.busy) return;
+  const goal = c.goal.trim() || 'Rutina full body equilibrada para principiante';
+  c.busy = true; c.err = ''; c.plan = null; render();
+  try {
+    const prompt = `Eres un entrenador personal. Diseña UNA rutina de gimnasio para esta persona.\n\nObjetivo: ${goal}\n\nUsa SOLO ejercicios de este catálogo (id | nombre | músculo | equipo | nivel):\n${CATALOG()}\n\nHistorial reciente de la persona (puede estar vacío):\n${historySummary().slice(0, 4000)}\n\nResponde solo con JSON: {"nombre": string corto en español, "desc": una frase, "items": [{"exId": id exacto del catálogo, "series": número, "reps": número (en planchas son segundos), "descanso": segundos, "nota": consejo breve opcional}]}. Entre 4 y 9 ejercicios, ordenados de compuestos a aislados. Si pide varios días, arma solo el día 1 y menciónalo en desc.`;
+    const r = await sampleFn.json(prompt, { cache: false });
+    const items = (Array.isArray(r?.items) ? r.items : []).filter(it => BY_ID[String(it.exId)]).map(it => ({ exId: String(it.exId), series: Math.min(10, Math.max(1, Math.round(num(it.series)) || 3)), reps: Math.min(120, Math.max(1, Math.round(num(it.reps)) || 10)), descanso: Math.min(600, Math.max(0, Math.round(num(it.descanso)) || 90)), nota: it.nota ? String(it.nota).slice(0, 120) : '' }));
+    if (!items.length) throw { code: 'invalid_json' };
+    c.plan = { nombre: String(r.nombre || 'Rutina del coach').slice(0, 60), desc: String(r.desc || '').slice(0, 200), items };
+  } catch (e) { if (e?.code !== 'cancelled') c.err = errCopy(e); }
+  c.busy = false; render();
+}
+async function analyze() {
+  const c = ui.coach; if (!sampleFn || c.abusy) return;
+  c.abusy = true; c.analysis = ''; render();
+  const prompt = `Eres un entrenador personal. Analiza el historial de gimnasio de esta persona y responde en español, en texto plano (sin markdown, sin tablas), en menos de 200 palabras: 1) qué va bien, 2) qué grupos musculares descuida o si hay desequilibrios, 3) 2-3 ajustes concretos para la próxima semana (pesos, series o ejercicios). Si sugieres ejercicios, que sean de esta lista: ${EX.map(e => e.nombre).join(', ')}.\n\nHistorial (fecha, rutina, ejercicios con kg×reps):\n${historySummary()}`;
+  try { await sampleFn(prompt, { cache: false, onText: ({ text }) => { c.analysis = text; const el = $('#analysis'); if (el) el.textContent = text; } }); }
+  catch (e) { if (e?.code !== 'cancelled') c.analysis = (e?.text ? e.text + '\n\n' : '') + errCopy(e); }
+  c.abusy = false; render();
+}
+
+// Hoja inferior y confirmaciones
+function sheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; $('.sheet-panel').scrollTop = 0; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; if (askResolve) { askResolve(false); askResolve = null; } }
+let askResolve = null;
+function ask(msg, ok = 'Confirmar') { return new Promise(res => { if (askResolve) askResolve(false); sheet(`<h2>${esc(msg)}</h2><div class="row" style="margin-top:16px"><button class="btn ghost grow" data-act="ask-no">Cancelar</button><button class="btn grow" data-act="ask-yes">${esc(ok)}</button></div>`); askResolve = res; }); }
+function answer(v) { const r = askResolve; askResolve = null; closeSheet(); if (r) r(v); }
+
+// Acciones
+const findR = id => S.rutinas.find(r => r.id === id) || PLANTILLAS.find(r => r.id === id);
+function addToSession(id) { S.activa.ejercicios.push(entry(id, 3, isTimed(id) ? 30 : 10)); ui.openEx = S.activa.ejercicios.length - 1; saveEstado(true); }
+function addToRoutine(r, id) { r.items.push({ exId: id, series: 3, reps: isTimed(id) ? 30 : 10, descanso: S.ajustes.descanso }); saveRutina(r); }
+const newRoutine = (nombre, items = [], desc = '') => { const r = { id: uid(), nombre, desc, items, creada: Date.now() }; S.rutinas.push(r); saveRutina(r); return r; };
+const scrollEx = i => requestAnimationFrame(() => { const el = document.getElementById('wo-' + i); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' }); });
+const A = {
+  'musc': el => { ui.lib.musc = el.dataset.v; persistLib(); render(); },
+  'lib-favs': () => { ui.lib.favs = !ui.lib.favs; persistLib(); render(); },
+  'detail': el => openDetail(el.dataset.id),
+  'fav': el => { const id = el.dataset.id; S.favs = S.favs.includes(id) ? S.favs.filter(x => x !== id) : [...S.favs, id]; saveEstado(true); el.classList.toggle('on'); render(); },
+  'close-sheet': closeSheet, 'ask-yes': () => answer(true), 'ask-no': () => answer(false),
+  'add-to-session': el => { addToSession(el.dataset.id); closeSheet(); ui.tab = 'entrenar'; render(); toast('Añadido al entrenamiento'); scrollEx(ui.openEx); },
+  'routine-menu': el => { const id = el.dataset.id; sheet(`<h2>Añadir a rutina</h2><div class="muted small" style="margin-bottom:12px">${esc(BY_ID[id].nombre)}</div><div class="list">
+    ${S.rutinas.map(r => `<button class="item" data-act="add-to-routine" data-rid="${r.id}" data-id="${id}"><div class="grow"><div class="t">${esc(r.nombre)}</div><div class="s">${r.items.length} ejercicios</div></div><span class="muted">+</span></button>`).join('')}
+    <button class="btn block ghost" data-act="add-to-new" data-id="${id}">+ Nueva rutina con este ejercicio</button></div>`); },
+  'add-to-routine': el => { const r = S.rutinas.find(x => x.id === el.dataset.rid); if (r) { addToRoutine(r, el.dataset.id); toast(`Añadido a «${r.nombre}»`); } closeSheet(); },
+  'add-to-new': el => { const r = newRoutine('Nueva rutina'); addToRoutine(r, el.dataset.id); closeSheet(); ui.tab = 'rutinas'; ui.editing = r.id; render(); scrollTo(0, 0); },
+  'quick-start': el => startSession(makeSession(BY_ID[el.dataset.id].nombre, [{ exId: el.dataset.id, series: 3, reps: isTimed(el.dataset.id) ? 30 : 10, descanso: S.ajustes.descanso }])),
+  'pick': el => { const id = el.dataset.id; if (ui.pick.target === 'rutina') { const r = S.rutinas.find(x => x.id === ui.pick.id); if (r) addToRoutine(r, id); } else if (S.activa) addToSession(id); toast('+ ' + BY_ID[id].nombre); render(); },
+  'pick-done': () => { const p = ui.pick; ui.pick = null; ui.tab = p.target === 'rutina' ? 'rutinas' : 'entrenar'; render(); if (p.target === 'sesion') scrollEx(ui.openEx); },
+  'new-routine': () => { const r = newRoutine('Rutina ' + (S.rutinas.length + 1)); ui.editing = r.id; render(); },
+  'edit': el => { ui.editing = el.dataset.id; render(); scrollTo(0, 0); },
+  'copy-tpl': el => { const t = PLANTILLAS.find(x => x.id === el.dataset.id); const r = newRoutine(t.nombre, t.items.map(x => ({ ...x })), t.desc); ui.editing = r.id; render(); scrollTo(0, 0); toast('Plantilla copiada a tus rutinas'); },
+  'close-editor': () => { ui.editing = null; render(); },
+  'mv': el => { const r = S.rutinas.find(x => x.id === ui.editing), i = +el.dataset.i, j = i + +el.dataset.d; [r.items[i], r.items[j]] = [r.items[j], r.items[i]]; saveRutina(r); render(); },
+  'rm-item': el => { const r = S.rutinas.find(x => x.id === ui.editing); r.items.splice(+el.dataset.i, 1); saveRutina(r); render(); },
+  'del-routine': async () => { if (!(await ask('¿Eliminar esta rutina?', 'Eliminar'))) return; const id = ui.editing; S.rutinas = S.rutinas.filter(x => x.id !== id); deleteRutina(id); ui.editing = null; render(); },
+  'pick-routine': () => { const r = S.rutinas.find(x => x.id === ui.editing); ui.pick = { target: 'rutina', id: r.id, nombre: r.nombre }; ui.tab = 'biblioteca'; render(); scrollTo(0, 0); },
+  'start': el => { const r = findR(el.dataset.id); if (r && r.items.length) startSession(makeSession(r.nombre, r.items, r.id)); },
+  'free-start': () => startSession(makeSession('Entrenamiento libre', [])),
+  'pick-session': () => { ui.pick = { target: 'sesion', nombre: S.activa.nombre }; ui.tab = 'biblioteca'; render(); scrollTo(0, 0); },
+  'toggle-ex': el => { const i = +el.dataset.i; ui.openEx = ui.openEx === i ? -1 : i; render(); if (ui.openEx === i) scrollEx(i); },
+  'check': el => {
+    unlockAudio(); const i = +el.dataset.i, we = S.activa.ejercicios[i], st = we.sets[+el.dataset.j]; st.done = !st.done;
+    if (st.done) { if (st.kg === '' && st.pkg !== '') st.kg = st.pkg; if (st.reps === '') st.reps = st.preps !== '' ? st.preps : we.objetivo; startRest(we.descanso);
+      if (we.sets.every(x => x.done)) { const nx = S.activa.ejercicios.findIndex((e, k) => k > i && !e.sets.every(x => x.done)); if (nx >= 0) { ui.openEx = nx; saveEstado(true); render(); scrollEx(nx); toast('Ejercicio completado. Vamos con el siguiente.'); return; } } }
+    saveEstado(true); render();
+  },
+  'add-set': el => { const we = S.activa.ejercicios[+el.dataset.i], l = we.sets[we.sets.length - 1] || {}; we.sets.push({ kg: l.kg ?? '', reps: '', done: false, pkg: l.kg || l.pkg || '', preps: l.reps || l.preps || '' }); saveEstado(true); render(); },
+  'del-set': el => { S.activa.ejercicios[+el.dataset.i].sets.splice(+el.dataset.j, 1); saveEstado(true); render(); },
+  'rm-ex': async el => { if (!(await ask('¿Quitar este ejercicio del entrenamiento?', 'Quitar'))) return; S.activa.ejercicios.splice(+el.dataset.i, 1); ui.openEx = -1; saveEstado(true); render(); },
+  'mv-ex': el => { const a = S.activa.ejercicios, i = +el.dataset.i, j = i + +el.dataset.d; [a[i], a[j]] = [a[j], a[i]]; ui.openEx = j; saveEstado(true); render(); scrollEx(j); },
+  'rest-cfg': el => { const i = +el.dataset.i, we = S.activa.ejercicios[i]; sheet(`<h2>Descanso entre series</h2><div class="muted small" style="margin-bottom:12px">${esc(BY_ID[we.exId]?.nombre)}</div>
+    <div class="row wrap">${[30, 45, 60, 90, 120, 180].map(v => `<button class="chip ${we.descanso === v ? 'active' : ''}" data-act="rest-set" data-i="${i}" data-v="${v}">${v}s</button>`).join('')}</div>`); },
+  'rest-set': el => { S.activa.ejercicios[+el.dataset.i].descanso = +el.dataset.v; saveEstado(true); closeSheet(); render(); },
+  'rest-add': () => { if (S.rest) { S.rest.end += 15000; S.rest.total += 15; saveEstado(true); tick(); } },
+  'rest-skip': () => { S.rest = null; saveEstado(true); stopRest(); },
+  'finish': async () => { if (await ask('¿Terminar y guardar el entrenamiento?', 'Terminar')) finish(); },
+  'discard': async () => { if (await ask('¿Descartar este entrenamiento? No se guardará.', 'Descartar')) discard(); },
+  'show-session': el => showSession(el.dataset.id),
+  'del-session': async el => { const id = el.dataset.id; if (!(await ask('¿Eliminar este entrenamiento del historial?', 'Eliminar'))) return; S.sesiones = S.sesiones.filter(x => x.id !== id); deleteSesion(id); render(); },
+  'repeat-session': el => { const s = S.sesiones.find(x => x.id === el.dataset.id); startSession(makeSession(s.nombre, s.ejercicios.map(e => ({ exId: e.exId, series: e.sets.length, reps: e.objetivo || e.sets[0]?.reps, descanso: e.descanso })), s.rutinaId)); },
+  'goal-ex': el => { ui.coach.goal = el.dataset.v; render(); },
+  'gen': generate, 'analyze': analyze,
+  'plan-save': () => { const p = ui.coach.plan; if (!p) return; newRoutine(p.nombre, p.items.map(({ nota, ...x }) => x), p.desc); ui.coach.plan = null; render(); toast('Rutina guardada en Mis rutinas'); },
+  'plan-start': () => { const p = ui.coach.plan; if (p) startSession(makeSession(p.nombre, p.items)); },
+};
+
+document.addEventListener('click', ev => {
+  const go = ev.target.closest('[data-tab],[data-tab-go]');
+  if (go) { ui.tab = go.dataset.tab || go.dataset.tabGo; if (ui.tab !== 'biblioteca') ui.pick = null; if (ui.tab !== 'rutinas') ui.editing = null; render(); scrollTo(0, 0); if (ui.tab === 'entrenar' && S.activa) scrollEx(ui.openEx); return; }
+  const el = ev.target.closest('[data-act]'); if (el && A[el.dataset.act] && !el.disabled) A[el.dataset.act](el);
+});
+let qT; const rT = {};
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.dataset.lib === 'q') { ui.lib.q = t.value; persistLib(); clearTimeout(qT); qT = setTimeout(() => { const p = t.selectionStart; render(); const s = $('#q'); s.focus(); try { s.setSelectionRange(p, p); } catch (e) {} }, 180); }
+  else if (t.dataset.sfield) { S.activa.ejercicios[+t.dataset.i].sets[+t.dataset.j][t.dataset.sfield] = t.value; saveEstado(); }
+  else if (t.dataset.ifield || t.dataset.rfield) { const r = S.rutinas.find(x => x.id === ui.editing); if (!r) return;
+    if (t.dataset.rfield) r.nombre = t.value; else r.items[+t.dataset.i][t.dataset.ifield] = Math.max(0, num(t.value));
+    mirror(); clearTimeout(rT[r.id]); rT[r.id] = setTimeout(() => saveRutina(r), 600); }
+  else if (t.dataset.coach === 'goal') ui.coach.goal = t.value;
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.lib && t.dataset.lib !== 'q') { ui.lib[t.dataset.lib] = t.value; persistLib(); render(); }
+  else if (t.dataset.change === 'prog-ex') { ui.progEx = t.value; drawCharts(); }
+  else if (t.dataset.setting === 'descanso') { S.ajustes.descanso = Math.max(0, Math.round(num(t.value))); saveEstado(true); }
+  else if (t.dataset.setting === 'sonido') { S.ajustes.sonido = t.checked; saveEstado(true); }
+  else if (t.dataset.ifield) render();
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+addEventListener('resize', () => { if (ui.tab === 'progreso') drawCharts(); });
+setInterval(() => { if (S.activa) { const c = $('#clock'); if (c) c.textContent = fmtClock((Date.now() - S.activa.inicio) / 1000); } }, 1000);
+
+if (S.activa) { ui.tab = 'entrenar'; ui.openEx = Math.max(0, S.activa.ejercicios.findIndex(e => !e.sets.every(x => x.done))); }
+if (S.rest) startRestLoop();
+setSync(); render(); connect(); initSample(); loadMedia();
+})();
+</script>
